@@ -66,3 +66,5 @@ td,th { border-radius: 5px; white-space: pre-wrap; overflow-wrap: anywhere }
 #searches button { padding: 8px 10px; font-size: 14px }
 #searches button[aria-pressed=true] { color: white; background: #075d56 }
 #mission aside { overflow-wrap: anywhere }
+#routes { display: grid; gap: 8px }
+#routes button:enabled { color: white; background: #075d56 }

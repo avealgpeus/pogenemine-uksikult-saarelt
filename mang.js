@@ -21,6 +21,17 @@ let trips = 0;
 
 const sources = ` FROM kohad k JOIN leiud l ON k.id=l.piirkond_id
   JOIN ressursid r ON r.id=l.ressurss_id WHERE l.kogus>0 AND `;
+const summary = {
+  title: "Varude kokkuvõte",
+  task: "Rühmita põgenemiseks vajalikud varud GROUP BY abil. Näita ressursi nime, positiivse varuga leiukohtade arvu (COUNT) ja kogust kokku (SUM). Seljakoti sisu ära liida.",
+  sql: `SELECT r.nimi, COUNT(l.piirkond_id), COALESCE(SUM(l.kogus),0),
+               r.id, v.vaja, COALESCE(s.kogus,0), r.liik
+        FROM (SELECT ressurss_id, SUM(kogus) vaja FROM vajadused GROUP BY ressurss_id) v
+        JOIN ressursid r ON r.id=v.ressurss_id
+        LEFT JOIN leiud l ON l.ressurss_id=r.id AND l.kogus>0
+        LEFT JOIN seljakott s ON s.ressurss_id=r.id
+        GROUP BY r.id ORDER BY r.id`
+};
 const searches = [
   {
     title: "Materjalid",
@@ -37,8 +48,66 @@ const searches = [
     title: "Reisivarud",
     task: "Leia IN-loendi abil joogivesi ja kookospähklid. Näita paiga nime, eseme nime ja allesolevat kogust.",
     sql: "SELECT k.nimi,r.nimi,l.kogus" + sources + "r.nimi IN ('Joogivesi','Kookospähkel')"
-  }
+  },
+  summary
 ];
+
+function showSummary(stock, rows, energy) {
+  mission.querySelector("aside").innerHTML = `Ühenda <code>ressursid.id</code>,
+    <code>vajadused.ressurss_id</code> ja <code>leiud.ressurss_id</code>.
+    Kasuta <code>ressursid.nimi</code>, <code>leiud.piirkond_id</code> ja
+    <code>leiud.kogus &gt; 0</code>. Ammendunud varu võib välja jätta või näidata kahe nulliga.`;
+  if (rows) {
+    const remaining = new Map(stock.map(row => [row[0], row]));
+    for (const [name, places, total, ...extra] of rows) {
+      const item = remaining.get(name);
+      if (!item || extra.length) {
+        trip.textContent = "Näita iga vajalikku ressurssi üks kord ja kasuta kolme veergu.";
+        return;
+      }
+      if (places !== item[1] || total !== item[2]) {
+        trip.textContent = places !== item[1]
+          ? name + " – loenda ainult neid paiku, kus varu on alles."
+          : name + " – liida leiukohtade kogused, mitte seljakoti sisu.";
+        return;
+      }
+      remaining.delete(name);
+    }
+    if ([...remaining.values()].some(item => item[2] > 0)) {
+      trip.textContent = "Mõni vajalik varu puudub. Kontrolli tabelit vajadused.";
+      return;
+    }
+    completed.add(search);
+    mission.querySelector('[aria-pressed=true]').textContent = "✓ " + summary.title;
+  }
+  if (!completed.has(search)) return;
+  trip.textContent = "Kokkuvõte valmis. Vali puuduv varu, et võrrelda sihtkohti.";
+  const routes = document.createElement("div");
+  routes.id = "routes";
+  let missing = false;
+  for (const [name,,total,id,need,held,type] of stock) {
+    const deficit = Math.max(0,need-held);
+    missing ||= deficit > 0;
+    const button = document.createElement("button");
+    button.disabled = !deficit;
+    button.textContent = name + " · kotis " + held + "/" + need + " · puudu " + deficit + " · saarel " + total;
+    button.onclick = () => {
+      routes.replaceChildren();
+      const places = db.exec(`SELECT nimi,id,energiakulu,kogus FROM kohad JOIN leiud
+        ON id=piirkond_id WHERE ressurss_id=? AND kogus>0 ORDER BY energiakulu`,[id])[0]?.values ?? [];
+      const available = places.filter(([place]) => unlocked.has(place));
+      const tab = type === "materjal" ? "Materjalid" : "Reisivarud";
+      routes.textContent = !places.length ? "See varu on saarel otsas." :
+        available.length ? name + " · ühe otsa hind" : "Sobiva paiga avamiseks vali otsing „" + tab + "“.";
+      for (const [place,key,cost,n] of available) {
+        route(1,key,cost,energy,place + " · " + name + " × " + n,routes);
+      }
+    };
+    trip.append(button);
+  }
+  if (!missing) routes.textContent = "Kõik põgenemiseks vajalikud varud on koos.";
+  trip.append(routes);
+}
 
 function showSearch(energy, rows) {
   const current = searches[search];
@@ -46,7 +115,7 @@ function showSearch(energy, rows) {
   const before = unlocked.size;
   // Võrdle ka korduste arvu, kuid mitte veerupealkirju ega ridade järjekorda.
   const key = values => JSON.stringify(values.map(row => JSON.stringify(row)).sort());
-  const match = rows && key(rows) === key(expected);
+  const match = current !== summary && rows && key(rows) === key(expected);
   if (match) {
     completed.add(search);
     for (const [name] of expected) unlocked.add(name);
@@ -73,6 +142,7 @@ function showSearch(energy, rows) {
     };
     mission.querySelector("#searches").append(button);
   });
+  if (current === summary) return showSummary(expected, rows, energy);
   if (match) {
     trip.textContent = "Otsing õnnestus! Uusi sihtkohti – " + (unlocked.size - before) + ".";
   } else if (rows) {
@@ -137,7 +207,7 @@ function checkRows(rows, expected) {
   return "";
 }
 
-function route(from, to, cost, energy, label) {
+function route(from, to, cost, energy, label, container = trip) {
   const button = document.createElement("button");
   button.disabled = energy < cost;
   button.textContent = label + " · " + cost + " ⚡" +
@@ -158,7 +228,7 @@ function route(from, to, cost, energy, label) {
       error.textContent = e.message;
     }
   };
-  trip.append(button);
+  container.append(button);
 }
 
 function showTrip(id, cost, energy, rows) {

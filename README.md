@@ -27,6 +27,16 @@ Esimeselt retkelt randa naastes vali otsing. Kirjuta päring ülesandes antud ve
 
 Sihtkoha nupul on ühe otsa hind. Vrakil käimine kulutab edasi-tagasi 4, Allikal 6 ja Koopas 10 energiapunkti. Kui tagasiteeks energiat napib, vaata enne lahkumist, kas saad seljakotist midagi süüa või juua.
 
+## Varude kokkuvõte
+
+Pärast esimest retke vali rannas **Varude kokkuvõte**. Kasuta tabelit `vajadused`, et piirata tulemused parve ja merereisi jaoks vajalike esemetega. Ühenda `ressursid.id` veergudega `leiud.ressurss_id` ja `vajadused.ressurss_id`.
+
+Rühmita tulemused ressursi järgi (`GROUP BY`). Näita iga ressursi nime, allesolevate leiukohtade arvu (`COUNT`) ja ühikute summat (`SUM`). Arvesta ainult positiivseid koguseid. Kui varu on otsas, võid selle rea välja jätta või näidata mõlemas arvulises veerus nulli.
+
+Näiteks on alguses kolmes paigas kokku 9 ühikut puitu. Kui võtad Palmisalust 2 ühikut, jääb kolme paika kokku 7. Viimase ühiku võtmisel jääb kahte paika 6.
+
+Õige tulemuse järel näed, kui palju on kotis ja kui palju veel puudu. Vali puuduv ressurss, võrdle avatud paikade varusid ja energiakulu ning vajuta sihtkohta alles siis, kui oled valmis teele asuma. Kui sobiv paik on avamata, kasuta soovitatud otsingut. Pärast retke või tarbimist uuenevad varude näidud. Uue tulemustabeli saamiseks käivita päring uuesti.
+
 ## Mängija SQL-i kasutusplaan
 
 Numbrid viitavad ülesande kohustuslikule loetelule.
@@ -38,7 +48,7 @@ Numbrid viitavad ülesande kohustuslikule loetelule.
 | Leia kordusteta paigad, kus leidub puitu või köit ja kogus on positiivne | DISTINCT (3), AND (6), OR (7), INNER JOIN … ON (12) | Töötab |
 | Otsi nimeosa järgi kirveid ja leia odavaim sihtkoht | LIKE (9), ORDER BY (10), LIMIT (11) | Töötab |
 | Leia joogivee ja kookospähklite varud | IN (8) | Töötab |
-| Võrdle valitud varude leiukohtade arvu ja koguseid ressursi kaupa | IN (8), COUNT (13), SUM (14), GROUP BY (15) | Plaanis |
+| Võrdle valitud varude leiukohtade arvu ja koguseid ressursi kaupa | IN (8), COUNT (13), SUM (14), GROUP BY (15) | Töötab |
 | Lisa leiud seljakotti | INSERT (16) | Töötab |
 | Eemalda kasutatud materjalid ja märgi parv merekõlblikuks | DELETE (18), UPDATE (17) | Plaanis |
 
