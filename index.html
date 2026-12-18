@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="stiil.css">
 <script defer src="vendor/dist/sql-asm.js"></script>
 <script defer src="sql/algseis.js"></script>
+<script defer src="autocomplete.js"></script>
 <script defer src="mang.js"></script>
 <header>
   <div class="rida">
@@ -56,7 +57,16 @@
     </aside>
     </div>
     <label for="sql">SQL-päring</label>
-    <textarea id="sql" rows="5" spellcheck="false" placeholder="Kirjuta oma päring siia…"></textarea>
+    <div class="sql-editor">
+      <div class="sql-input">
+        <pre id="colors" aria-hidden="true"></pre>
+        <textarea id="sql" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
+          aria-autocomplete="list" aria-controls="suggestions" aria-describedby="sql-help"
+          placeholder="Kirjuta oma päring siia…"></textarea>
+      </div>
+      <div role="listbox" aria-label="SQL-i soovitused" id="suggestions" hidden></div>
+      <div id="sql-help">Soovitused · ↑ ↓ vali · Tab või Enter lisab · Esc sulgeb</div>
+    </div>
     <div class="tegevus"><span role="status">Laadin andmebaasi…</span>
       <button id="run" disabled>▶ &nbsp;Käivita</button></div>
     <div role="alert"></div>

@@ -1,5 +1,6 @@
 "use strict";
 const editor = document.querySelector("#sql");
+const completion = setupCompletion(editor);
 const run = document.querySelector("#run");
 const reset = document.querySelector("#reset");
 const results = document.querySelector("#results");
@@ -376,6 +377,7 @@ function showDock(id, energy, cost, ready) {
 }
 
 function refresh(rows) {
+  completion.sync();
   dock.replaceChildren();
   trip.replaceChildren();
   bag.replaceChildren();
@@ -514,6 +516,7 @@ async function start() {
     phase="collect";
     db?.close();
     db = next;
+    completion.load(db);
     solved = false;
     surveyed.clear();
     unlocked.clear();

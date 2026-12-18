@@ -19,6 +19,12 @@ Igal brauserivahelehel on oma mänguseis. **Lehe värskendamine või „Alusta u
 7. Seljakotis kulutab **Söö** või **Joo** ühe ühiku. Mango annab 3, kookospähkel 4 ja joogivesi 2 energiapunkti. Üle 20 punkti energiat koguda ei saa. Täis energiaga on nupp lukus. Hoia merereisiks kaks kookospähklit ja kaks ühikut joogivett.
 8. **Tagasi randa** kulutab sama palju energiat kui minek. Kaasa võetud esemed jäävad seljakotti.
 
+## SQL-i automaatne täiendamine
+
+Kirjuta päringu alguses `SE` ja vali `SELECT`. Pärast veeru nime pakub `FR` sõna `FROM`. Seejärel saad valida tabeli või vaate. Näiteks `SELECT nimi FROM piirkonnad WHERE en` pakub veergu `energiakulu`.
+
+Liigu soovitustes nooltega ↑ ja ↓. Valiku lisamiseks vajuta **Tab** või **Enter**, klõpsa soovitusel või puuduta seda. **Esc** sulgeb menüü. **Ctrl + tühik** näitab soovitusi kursori kohal ka ilma sõna algust kirjutamata. Päringu käivitamiseks vajuta **Ctrl + Enter**. Soovitused on abiks ka tabeli varjunime järel, näiteks `p.`. Võid alati kirjutada oma SQL-i käsitsi.
+
 ## Näidisretk
 
 Sul on 12 energiapunkti ja parve jaoks on puudu kaks ühikut puitu. Millisest piirkonnast jõuad puiduga randa tagasi? Küsi tabelist `piirkonnad` nende kohtade nimed ja ühe otsa energiakulu, kus leidub piisavalt puitu.
