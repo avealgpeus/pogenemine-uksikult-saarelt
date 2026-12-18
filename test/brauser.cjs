@@ -21,6 +21,39 @@ async function test(browser) {
   assert.deepEqual(await query("SELECT nimi, energiakulu FROM piirkonnad WHERE puit >= 2 ORDER BY energiakulu"),
     ["Palmisalu","4","Mäenõlv","7"]);
   assert.deepEqual(await a.locator("th").allTextContents(), ["nimi","energiakulu"]);
+  const choices = a.locator("#trip button");
+  const energy = a.locator(".olek strong").first();
+  const location = a.locator("figure [aria-current]");
+  assert.equal(await choices.count(), 2);
+  assert.equal(await energy.textContent(), "20 / 20");
+  assert.match(await choices.first().textContent(), /Palmisalu.*4 ⚡/);
+  await choices.first().click();
+  assert.match(await location.textContent(), /Palmisalu/);
+  assert.match(await a.textContent("#mission"), /Mis siin leidub/);
+  assert.deepEqual(await query("SELECT piirkond_id,energia FROM mangija"), ["2","16"]);
+  await choices.first().click();
+  assert.equal(await energy.textContent(), "12 / 20");
+  await a.click("#reset");
+  assert.equal(await choices.count(), 0);
+  assert.match(await a.textContent("#mission"), /Kust leida/);
+  const base = "SELECT nimi, energiakulu FROM piirkonnad WHERE puit >= 2 ORDER BY energiakulu";
+  for (const [sql,hint] of [[base+" LIMIT 1", /puudub/], [base+" DESC", /kasvavalt/],
+    ["SELECT nimi, energiakulu FROM piirkonnad", /Liiga palju/]]) {
+    await query(sql);
+    assert.match(await a.textContent("#trip"), hint);
+    assert.equal(await choices.count(), 0);
+    assert.equal(await energy.textContent(), "20 / 20");
+  }
+  await query("select nimi as paik, energiakulu as kulu from piirkonnad where puit > 1 order by 2");
+  await choices.last().click();
+  assert.match(await location.textContent(), /Mäenõlv/);
+  assert.equal(await energy.textContent(), "13 / 20");
+  await choices.first().click();
+  assert.equal(await choices.last().isDisabled(), true);
+  assert.deepEqual(await query("SELECT piirkond_id,energia FROM mangija"), ["1","6"]);
+  await a.click("#reset");
+  assert.match(await location.textContent(), /Rand/);
+  assert.equal(await choices.count(), 0);
   await query("SELECT * FROM seljakott");
   assert.equal(await a.textContent("caption"), "0 rida.");
   await a.fill("#sql", "SELEC 1");

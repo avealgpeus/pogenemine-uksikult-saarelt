@@ -39,12 +39,14 @@
   </section>
   <section class="too" aria-label="Ülesanne ja SQL">
     <small>1. RETK &nbsp; / &nbsp; 📍 RAND</small>
+    <div id="mission">
     <h2>Kust leida puitu?</h2>
     <p>Lained lõid laeva puruks. Parve jaoks on vaja puitu. Leia nende paikade nimed ja ühe otsa energiakulu, kus leidub vähemalt 2 ühikut puitu. Alusta väikseima kuluga paigast.</p>
     <aside>Vaade <code>piirkonnad</code>
       <p><code>id</code> <code>nimi</code> <code>energiakulu</code> <code>puit</code></p>
       Iga rida kirjeldab üht paika. Puidu kogus tuleb selle paiga leidudest. Tabeleid pole vaja ühendada.
     </aside>
+    </div>
     <label for="sql">SQL-päring</label>
     <textarea id="sql" rows="5" spellcheck="false" placeholder="Kirjuta oma päring siia…"></textarea>
     <div class="tegevus"><span role="status">Laadin andmebaasi…</span>
@@ -52,6 +54,7 @@
     <div role="alert"></div>
     <h3>Tulemused</h3>
     <div id="results">Siia ilmuvad päringu tulemused.</div>
+    <div id="trip" aria-live="polite"></div>
   </section>
 </main>
 </html>
