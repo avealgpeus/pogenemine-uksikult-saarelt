@@ -59,3 +59,6 @@ td,th { border-radius: 5px; white-space: pre-wrap; overflow-wrap: anywhere }
 #trip button { white-space: normal; text-align: left }
 #trip button:enabled:hover { background: #ffe599 }
 #trip button:disabled { color: #485757 }
+#bag:not(:empty) { padding: 12px 20px; border-bottom: 1px solid #e2dbc7 }
+#bag div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; overflow-wrap: anywhere }
+#bag button { padding: 8px 12px }

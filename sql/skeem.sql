@@ -41,6 +41,41 @@ CREATE TABLE seljakott (
     pardal INTEGER NOT NULL DEFAULT 0 CHECK (pardal IN (0,1))
 ) STRICT;
 
+-- Korduv INSERT lisab koguse olemasolevale reale.
+CREATE TRIGGER kogu BEFORE INSERT ON seljakott
+BEGIN
+    SELECT CASE WHEN NEW.kogus IS NULL OR NEW.kogus <= 0
+        THEN RAISE(ABORT, 'Kogus peab olema positiivne.') END;
+    UPDATE seljakott SET kogus = kogus + NEW.kogus
+        WHERE ressurss_id = NEW.ressurss_id;
+    SELECT CASE WHEN changes() = 1 THEN RAISE(IGNORE) END;
+END;
+
+CREATE TRIGGER esimene_leid AFTER INSERT ON seljakott
+BEGIN
+    UPDATE leiud SET kogus = kogus - NEW.kogus
+    WHERE piirkond_id = (SELECT piirkond_id FROM mangija)
+      AND ressurss_id = NEW.ressurss_id AND kogus >= NEW.kogus;
+    SELECT CASE WHEN changes() = 0
+        THEN RAISE(ABORT, 'Siin pole seda eset piisavalt.') END;
+END;
+
+CREATE TRIGGER lisa_leid AFTER UPDATE OF kogus ON seljakott
+WHEN NEW.kogus > OLD.kogus
+BEGIN
+    UPDATE leiud SET kogus = kogus - (NEW.kogus - OLD.kogus)
+    WHERE piirkond_id = (SELECT piirkond_id FROM mangija)
+      AND ressurss_id = NEW.ressurss_id AND kogus >= NEW.kogus - OLD.kogus;
+    SELECT CASE WHEN changes() = 0
+        THEN RAISE(ABORT, 'Siin pole seda eset piisavalt.') END;
+END;
+
+CREATE TRIGGER sama_ese BEFORE UPDATE ON seljakott
+WHEN NEW.ressurss_id <> OLD.ressurss_id
+BEGIN
+    SELECT RAISE(ABORT, 'Uue eseme jaoks kasuta INSERT-käsku.');
+END;
+
 CREATE TABLE parv (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     merekolblik INTEGER NOT NULL CHECK (merekolblik IN (0,1))

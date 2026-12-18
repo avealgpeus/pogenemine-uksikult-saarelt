@@ -20,7 +20,15 @@ function start() {
 
 const db = start();
 assert.throws(() => db.exec('INSERT INTO leiud VALUES (99,1,1)'), /FOREIGN KEY/);
-assert.throws(() => db.exec('INSERT INTO seljakott VALUES (1,-1,0)'), /CHECK/);
+assert.throws(() => db.exec('INSERT INTO seljakott VALUES (1,-1,0)'), /positiivne/);
+assert.throws(() => db.exec('INSERT INTO seljakott VALUES (1,1,0)'), /piisavalt/);
+db.exec('SAVEPOINT katse; UPDATE mangija SET piirkond_id=2');
+for (const values of ['(1,0,0)', '(2,1,0)', '(1,4,0)', '(1,2,0),(1,2,0)']) {
+    assert.throws(() => db.exec('INSERT INTO seljakott VALUES '+values), /positiivne|piisavalt/);
+    assert.equal(db.prepare('SELECT puit FROM piirkonnad WHERE id=2').get().puit,3);
+    assert.equal(db.prepare('SELECT count(*) n FROM seljakott').get().n,0);
+}
+db.exec('ROLLBACK TO katse; RELEASE katse');
 
 for (const name of ['Vrakk', 'Palmisalu', 'Allikas']) {
     const {id, energiakulu} = db.prepare('SELECT * FROM piirkonnad WHERE nimi = ?').get(name);
@@ -29,7 +37,7 @@ for (const name of ['Vrakk', 'Palmisalu', 'Allikas']) {
     db.prepare(`INSERT INTO seljakott (ressurss_id, kogus)
         SELECT ressurss_id, kogus FROM leiud WHERE piirkond_id = ?
         ON CONFLICT(ressurss_id) DO UPDATE SET kogus = kogus + excluded.kogus`).run(id);
-    db.prepare('UPDATE leiud SET kogus = 0 WHERE piirkond_id = ?').run(id);
+    assert.equal(db.prepare('SELECT sum(kogus) n FROM leiud WHERE piirkond_id=?').get(id).n,0);
     move.run(1, energiakulu);
 }
 assert.equal(db.prepare('SELECT energia FROM mangija').get().energia, 2);

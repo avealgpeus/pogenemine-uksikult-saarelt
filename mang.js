@@ -12,6 +12,47 @@ const mission = document.querySelector("#mission");
 const initialMission = mission.innerHTML;
 const trip = document.querySelector("#trip");
 let solved = false;
+const bag = document.querySelector("#bag");
+const surveyed = new Set();
+
+function consume(id, gain) {
+  db.run("SAVEPOINT tarbi");
+  try {
+    db.run("UPDATE mangija SET energia=min(20,energia+?) WHERE energia<20", [gain]);
+    if (!db.getRowsModified()) throw new Error("Energia on juba täis.");
+    db.run("DELETE FROM seljakott WHERE ressurss_id=? AND kogus=1", [id]);
+    if (!db.getRowsModified()) {
+      db.run("UPDATE seljakott SET kogus=kogus-1 WHERE ressurss_id=? AND kogus>1", [id]);
+      if (!db.getRowsModified()) throw new Error("Ese puudub.");
+    }
+    db.run("RELEASE tarbi");
+    error.textContent = "";
+    message.textContent = "Energia taastatud.";
+    results.textContent = empty;
+    refresh();
+  } catch (e) {
+    db.run("ROLLBACK TO tarbi; RELEASE tarbi");
+    error.textContent = e.message;
+  }
+}
+
+function showBag(energy) {
+  const items = db.exec(`SELECT r.id,nimi,kogus,liik,energia FROM seljakott s
+    JOIN ressursid r ON r.id=s.ressurss_id ORDER BY nimi`)[0]?.values ?? [];
+  for (const [id,name,count,type,gain] of items) {
+    const row = document.createElement("div");
+    row.textContent = name + " × " + count;
+    if (type === "toit" || type === "vesi") {
+      const button = document.createElement("button");
+      button.disabled = energy >= 20;
+      button.textContent = button.disabled ? "Energia täis" :
+        (type === "vesi" ? "Joo" : "Söö") + " +" + Math.min(gain,20-energy) + " ⚡";
+      button.onclick = () => consume(id, gain);
+      row.append(button);
+    }
+    bag.append(row);
+  }
+}
 
 function checkRows(rows, expected) {
   if (rows.length < expected.length) return "Mõni paik puudub. Kontrolli puidu koguse alampiiri.";
@@ -50,11 +91,30 @@ function route(from, to, cost, energy, label) {
 function showTrip(id, cost, energy, rows) {
   if (id !== 1) {
     mission.innerHTML = `<h2>Mis siin leidub?</h2>
-      <p>Uuri kohalikke varusid. Leia esemete nimed ja kogused, et otsustada, mida parve jaoks kaasa võtta.</p>
-      <aside>Ühenda <code>leiud.ressurss_id</code> ja <code>ressursid.id</code>.
+      <p>Leia siin alles olevate esemete nimed ja kogused. Jäta välja nullkogused.</p>
+      <aside>Ühenda INNER JOIN … ON abil <code>leiud.ressurss_id</code> ja <code>ressursid.id</code>.
       Vali <code>ressursid.nimi</code> ja <code>leiud.kogus</code>.
-      Siin on <code>leiud.piirkond_id = ${id}</code>.</aside>`;
-    trip.textContent = "Oled kohal! Varude kogumine lisandub järgmises etapis.";
+      WHERE tingimuses kasuta <code>leiud.piirkond_id = ${id}</code>.</aside>`;
+    const local = db.exec(`SELECT nimi,kogus,ressurss_id FROM leiud JOIN ressursid
+      ON ressursid.id=ressurss_id WHERE piirkond_id=? AND kogus>0`, [id])[0]?.values ?? [];
+    if (!local.length) {
+      mission.innerHTML = "<h2>Varud on otsas</h2><p>Siit on kõik kaasa võetud.</p>";
+    } else {
+      const match = rows?.length === local.length && local.every(([name,n]) =>
+        rows.some(row => row.length === 2 && row[0] === name && row[1] === n));
+      if (match) surveyed.add(id);
+      if (surveyed.has(id)) {
+        mission.innerHTML = `<h2>Kogu varusid</h2>
+          <p>Lisa valitud ese käsuga INSERT tabelisse <code>seljakott</code>.
+          Märgi veerud <code>ressurss_id</code> ja <code>kogus</code>. Sama eset saad juurde lisada.</p>
+          <aside></aside>`;
+        mission.querySelector("aside").textContent = local.map(([name,n,key]) =>
+          name + " (ID " + key + ") × " + n).join(" · ");
+        trip.textContent = "Varud leitud! Seljakotis saad süüa ja juua. Jäta reisiks 2 kookospähklit ja 2 ühikut vett.";
+      } else if (rows) {
+        trip.textContent = "Kontrolli piirkonda ja vali ainult allesolevate esemete nimed ning kogused.";
+      }
+    }
     route(id, 1, cost, energy, "Tagasi randa");
     return;
   }
@@ -81,6 +141,7 @@ function showTrip(id, cost, energy, rows) {
 
 function refresh(rows) {
   trip.replaceChildren();
+  bag.replaceChildren();
   // Mängija võib katsetades ka tabelite struktuuri muuta.
   try {
     const [[energy, count, ready, place, id, cost]] = db.exec(`
@@ -98,6 +159,7 @@ function refresh(rows) {
       if (name === place) pin.setAttribute("aria-current", "location");
       else pin.removeAttribute("aria-current");
     }
+    showBag(energy);
     showTrip(id, cost, energy, rows);
   } catch {
     for (const item of stats) item.textContent = "—";
@@ -166,6 +228,7 @@ async function start() {
     db?.close();
     db = next;
     solved = false;
+    surveyed.clear();
     editor.value = error.textContent = "";
     results.textContent = empty;
     message.textContent = "Valmis · Ctrl + Enter";

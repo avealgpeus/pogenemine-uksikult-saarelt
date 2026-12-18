@@ -2,7 +2,7 @@
 
 Pärast laevahukku ärkad liivarannal. Vrakist on alles vaid mõni laud ja rebenenud puri. Et saarelt pääseda, pead koguma puitu ja köit, ehitama rannas parve ning varuma merereisiks toitu ja joogivett.
 
-Ava projekti kaustas `index.html` brauseriga. Esimesel retkel saad leida puidukohti, valida sihtkoha, uurida sealseid varusid ja randa tagasi tulla. Automaatne kontroll töötab praegu puidukohtade otsingus.
+Ava projekti kaustas `index.html` brauseriga. Esimesel retkel saad leida puidukohti, valida sihtkoha, uurida ja koguda sealseid varusid ning randa tagasi tulla. Mäng kontrollib puidukohtade ja kohalike varude päringute tulemusi.
 
 Igal vahelehel on oma SQLite 3.49.1 andmebaas (sql.js 1.13.0). Lehe värskendamine või **Alusta uuesti** kustutab selle vahelehe muudatused. Pärast failide `sql/skeem.sql` või `sql/algandmed.sql` muutmist uuenda brauseri algandmeid käsuga `node sql/koosta.mjs`.
 
@@ -12,7 +12,10 @@ Igal vahelehel on oma SQLite 3.49.1 andmebaas (sql.js 1.13.0). Lehe värskendami
 2. Loe ülesannet ning uuri selle kõrval tabelite nimesid, veerge ja seoseid.
 3. Kirjuta SQL-i väljale oma päring ja vajuta **Käivita**. Brauseris töötav SQLite näitab tulemust tabelina. Kui saad veateate, paranda päringut ja proovi uuesti. Andmete uurimine energiat ei kuluta.
 4. Kui päringu tulemus vastab ülesandele, ilmuvad tabeli alla sihtkohad. Võrdle puidu kogust ja teekonna hinda. Sihtkoha nupule vajutades liigud kohe kohale. Jäta energiat ka tagasisõiduks!
-5. Uuri kohapeal tabeleid `leiud` ja `ressursid`. Nupp **Tagasi randa** kulutab sama palju energiat kui minek.
+5. Ühenda kohapeal `leiud.ressurss_id` ja `ressursid.id` käsuga `INNER JOIN … ON`. Vali eseme nimi ja kogus. Piira tulemused tingimusega `WHERE` praeguse piirkonna leidudega, mille kogus on positiivne.
+6. Õige tulemuse järel näed esemete ID-sid. Näiteks Palmisalus saad võtta kaks ühikut puitu käsuga `INSERT INTO seljakott (ressurss_id, kogus) VALUES (1, 2);`. Kolmest ühikust jääb kohapeale üks. Uus INSERT liidab koguse olemasolevale varule. Kui soovitud kogust pole, jääb kogu käsk täitmata.
+7. Seljakotis kulutab **Söö** või **Joo** ühe ühiku. Mango annab 3, kookospähkel 4 ja joogivesi 2 energiapunkti. Üle 20 punkti energiat koguda ei saa. Täis energiaga on nupp lukus. Hoia merereisiks kaks kookospähklit ja kaks ühikut joogivett.
+8. **Tagasi randa** kulutab sama palju energiat kui minek. Kaasa võetud esemed jäävad seljakotti.
 
 ## Mängija SQL-i kasutusplaan
 
@@ -21,10 +24,11 @@ Numbrid viitavad ülesande kohustuslikule loetelule.
 | Tegevus | Mängija kasutatav SQL | Seis |
 |---|---|---|
 | Leia vähemalt kahe puiduühikuga paigad ja võrdle energiakulu | SELECT (1), FROM (2), WHERE (4), võrdlus >= (5), ORDER BY (10) | Töötab |
+| Leia praeguse piirkonna varud, mille kogus on positiivne | WHERE (4), võrdlus > (5), AND (6), INNER JOIN … ON (12) | Töötab |
 | Leia kordusteta paigad, kus leidub puitu või köit ja kogus on positiivne | DISTINCT (3), AND (6), OR (7), INNER JOIN … ON (12) | Plaanis |
 | Otsi nimeosa järgi kirveid ja leia odavaim sihtkoht | LIKE (9), LIMIT (11) | Plaanis |
 | Võrdle valitud varude leiukohtade arvu ja koguseid ressursi kaupa | IN (8), COUNT (13), SUM (14), GROUP BY (15) | Plaanis |
-| Lisa leiud seljakotti | INSERT (16) | Plaanis |
+| Lisa leiud seljakotti | INSERT (16) | Töötab |
 | Eemalda kasutatud materjalid ja märgi parv merekõlblikuks | DELETE (18), UPDATE (17) | Plaanis |
 
 ## Näidisretk
