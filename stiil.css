@@ -54,7 +54,7 @@ td,th { border-radius: 5px; white-space: pre-wrap; overflow-wrap: anywhere }
   .olek { font-size: 14px }
   figure b { padding: 3px 6px; border-width: 1px }
 }
-#mission { display: grid; gap: 12px }
+#mission, .avatekst { display: grid; gap: 12px }
 #trip:not(:empty) { display: grid; gap: 10px; padding: 14px; background: #e8f7f1; border-radius: 12px }
 #trip button { white-space: normal; text-align: left }
 #trip button:enabled:hover { background: #ffe599 }
