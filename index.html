@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="et">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Põgenemine üksikult saarelt</title>
+<link rel="stylesheet" href="stiil.css">
+<header>
+  <div class="rida">
+    <span class="logo" aria-hidden="true">🏝️</span>
+    <div><h1>Põgenemine üksikult saarelt</h1>
+    <p>Ehita parv, kogu reisivarud ja põgene saarelt.</p></div>
+    <button disabled>↻ &nbsp;Alusta uuesti</button>
+  </div>
+</header>
+<main>
+  <section aria-label="Saarekaart ja varustus">
+    <figure>
+      <img src="saar.png" alt="Saarekaart. Rannast viivad rajad palmisallu, mäele, koopasse ja allikani. Vrakk on rannast läänes.">
+      <b style="left:19%;top:33%">Palmisalu</b>
+      <b style="left:50%;top:18%">Mäenõlv</b>
+      <b style="left:86%;top:29%">Koobas</b>
+      <b style="left:73%;top:55%">Allikas</b>
+      <b style="left:14%;top:78%">Vrakk</b>
+      <b class="siin" style="left:54%;top:88%" aria-current="location">📍 Rand</b>
+    </figure>
+    <div class="olek">
+      <div>⚡ Energia<strong>20 / 20</strong></div>
+      <div>🎒 Seljakott<strong>Tühi</strong></div>
+      <div>🪵 Parv<strong>Ehitamata</strong></div>
+    </div>
+    <div class="plaan">
+      <h2>Põgenemisplaan</h2>
+      <p>Ehitusmaterjalid · 4 ühikut puitu ja 2 köit</p>
+      <p>Reisivarud · 2 kookospähklit ja 2 ühikut joogivett</p>
+    </div>
+  </section>
+  <section class="too" aria-label="Ülesanne ja SQL">
+    <small>1. RETK &nbsp; / &nbsp; 📍 RAND</small>
+    <h2>Kust leida puitu?</h2>
+    <p>Lained lõid laeva puruks. Parve jaoks on vaja puitu. Leia nende paikade nimed ja ühe otsa energiakulu, kus leidub vähemalt 2 ühikut puitu. Alusta väikseima kuluga paigast.</p>
+    <aside>Vaade <code>piirkonnad</code>
+      <p><code>id</code> <code>nimi</code> <code>energiakulu</code> <code>puit</code></p>
+      Iga rida kirjeldab üht paika. Puidu kogus tuleb selle paiga leidudest. Tabeleid pole vaja ühendada.
+    </aside>
+    <label for="sql">SQL-päring</label>
+    <textarea id="sql" rows="5" spellcheck="false" placeholder="Kirjuta oma päring siia…"></textarea>
+    <div class="tegevus"><span role="status">Eelvaade. Päringuid veel käivitada ei saa.</span>
+      <button disabled>▶ &nbsp;Käivita</button></div>
+    <div role="alert"></div>
+    <h3>Tulemused</h3>
+    <table aria-label="Päringu tulemused"><tbody><tr><td>Siia ilmuvad päringu tulemused.</td></tr></tbody></table>
+  </section>
+</main>
+</html>

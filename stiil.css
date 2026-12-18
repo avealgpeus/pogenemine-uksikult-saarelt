@@ -1,0 +1,45 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #123f42; background: linear-gradient(155deg,#b9f1e7,#fdf5db); min-height: 100vh; font: 16px/1.45 "Segoe UI",sans-serif }
+header { background: #073f44; color: white; border-bottom: 4px solid #ffc954 }
+.rida, main { width: min(94%,1320px); margin: auto; display: flex; align-items: center; gap: 18px }
+.rida { padding: 18px 0 }
+.logo { font-size: 42px }
+h1,h2,h3,p { margin: 0 }
+h1,h2 { font: 900 clamp(22px,2.2vw,32px)/1.2 "Trebuchet MS",sans-serif }
+header p { color: #bbede4; margin-top: 4px }
+button { font: bold 15px "Segoe UI",sans-serif; background: #dae4e2; color: #526565; border: 0; border-radius: 12px; padding: 12px 18px; cursor: not-allowed; white-space: nowrap }
+header button { margin-left: auto; color: #bdd2d2; background: #25565b }
+main { display: grid; grid-template-columns: 1.45fr 1fr; align-items: start; padding: 24px 0; gap: 24px }
+section { min-width: 0; background: #fffefa; border-radius: 22px; box-shadow: 0 6px 22px #0949461a; overflow: hidden }
+figure { position: relative; margin: 0 }
+img { width: 100%; display: block }
+figure b { position: absolute; transform: translate(-50%,-50%); background: #07363aee; border: 2px solid white; color: white; font-size: clamp(12px,1.15vw,16px); padding: 4px 11px; border-radius: 20px; box-shadow: 0 3px 6px #002b3680; white-space: nowrap }
+.siin { background: #ffce46; color: #362805; border-color: #603609 }
+.olek { display: flex; text-align: center; padding: 18px 0; background: #fffae9 }
+.olek div { flex: 1; font-weight: 600 }
+.olek div + div { border-left: 1px solid #e2dbc7 }
+strong { display: block; font-size: 1.15em }
+.too,.plaan { padding: 24px }
+.plaan h2 { font-size: 20px; margin-bottom: 6px }
+.too { display: grid; gap: 12px; grid-template-columns: minmax(0,1fr) }
+small { font-weight: 800; letter-spacing: 1.6px; color: #087766 }
+aside,td { background: #e8f7f1; font-size: 14px; padding: 14px; border-radius: 12px }
+aside p { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 }
+code { font-weight: bold; color: #075d56 }
+aside p code { padding: 2px 6px; background: white; border-radius: 5px }
+label,h3 { font-weight: 750; font-size: 18px }
+textarea { background: #092f38; color: #bcffde; font: 16px/1.5 Consolas,monospace; padding: 14px; border-radius: 12px; resize: vertical; width: 100%; min-height: 100px }
+textarea::placeholder { color: #a3c4c6 }
+textarea:focus { outline: 3px solid #efae22 }
+.tegevus { display: flex; align-items: center; gap: 12px; justify-content: space-between; font-size: 14px; color: #4b6263 }
+[role=alert]:empty { display: none }
+td { text-align: center; background: #f0f4f3 }
+@media(max-width:900px) {
+  main { grid-template-columns: 100%; gap: 16px; padding: 16px 0 }
+  .rida { flex-wrap: wrap; gap: 10px }
+  .logo { display: none }
+  header button { margin: 0; padding: 8px 12px }
+  .too,.plaan { padding: 16px }
+  .olek { font-size: 14px }
+  figure b { padding: 3px 6px; border-width: 1px }
+}
