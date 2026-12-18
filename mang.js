@@ -399,6 +399,7 @@ function refresh(rows) {
     showBag(energy);
     if (phase!=="delete" && phase!=="update") showTrip(id, cost, energy, rows);
     showDock(id, energy, cost, ready);
+    document.querySelector("#intro").hidden = solved || trips > 0 || id !== 1;
   } catch {
     for (const item of stats) item.textContent = "—";
     message.textContent += " Mänguseisu taastamiseks vali „Alusta uuesti“.";
