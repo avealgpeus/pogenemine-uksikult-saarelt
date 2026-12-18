@@ -1,0 +1,101 @@
+// Käivita Chrome'i ja Playwrightiga: node test/lopp.cjs
+const {chromium} = require("playwright");
+const {pathToFileURL} = require("node:url");
+
+async function test(browser) {
+  const page = await browser.newPage({viewport:{width:390,height:840}});
+  await page.goto(new URL("../index.html",pathToFileURL(__filename)).href);
+  await page.waitForSelector("#run:enabled");
+  await page.evaluate(async () => {
+    const el = selector => document.querySelector(selector);
+    function check(ok,reason) {
+      if (!ok) throw Error(reason+" / "+el("#dock").innerText+" / "+el("#trip").innerText);
+    }
+    function click(area,text) {
+      const button = [...document.querySelectorAll(area+" button")].find(b=>b.textContent.includes(text));
+      check(button && !button.disabled,"Nupp puudub: "+text);
+      button.click();
+    }
+    function sql(text,fail=false) {
+      el("#sql").value=text;
+      el("#run").click();
+      const err=el('[role=alert]').textContent;
+      check(Boolean(err)===fail,text+" "+err);
+      return [...document.querySelectorAll("#results td")].map(cell=>cell.textContent).join(",");
+    }
+    const first="SELECT nimi,energiakulu FROM piirkonnad WHERE puit>=2 ORDER BY energiakulu";
+    const join=" FROM kohad k JOIN leiud l ON k.id=l.piirkond_id JOIN ressursid r ON r.id=l.ressurss_id WHERE l.kogus>0 AND ";
+    const materials="SELECT DISTINCT k.nimi"+join+"(r.nimi='Puit' OR r.nimi='Köis')";
+    function collect(name,id,values) {
+      click("#trip",name);
+      sql("SELECT r.nimi,l.kogus"+join+"k.id="+id);
+      sql("INSERT INTO seljakott(ressurss_id,kogus) VALUES "+values);
+      click("#trip","Tagasi");
+    }
+    async function restart() {
+      click("#ending","Alusta");
+      await new Promise(resolve=>setTimeout(resolve,10));
+      check(!el("#ending").open && !el("#bag").textContent && !el("#trip button"),"Algseis");
+      check(sql("SELECT energia,piirkond_id,merekolblik FROM mangija CROSS JOIN parv")==="20,1,0","Lähtestamine");
+    }
+    sql("UPDATE parv SET merekolblik=1",true);
+    sql(first);
+    collect("Palmisalu",2,"(1,3),(3,2)");
+    check(!el("#dock button"),"Materjale napib");
+    sql(materials);
+    click("#searches","Kirves");
+    sql("SELECT k.nimi,r.nimi,k.energiakulu"+join+"r.nimi LIKE '%kirves' ORDER BY 3 LIMIT 1");
+    collect("Vrakk",4,"(1,1),(2,2),(6,1)");
+    click("#searches","Reisivarud");
+    sql("SELECT k.nimi,r.nimi,l.kogus"+join+"r.nimi IN ('Joogivesi','Kookospähkel')");
+    collect("Allikas",5,"(4,2)");
+    click("#searches","Varude kokkuvõte");
+    sql("SELECT r.nimi,COUNT(*),SUM(l.kogus)"+join+"r.id IN (1,2,3,4) GROUP BY r.id");
+    click("#dock","Alusta ehitamist");
+    sql("DELETE FROM seljakott",true);
+    sql("DELETE FROM seljakott WHERE ressurss_id=1",true);
+    check(sql("SELECT sum(kogus) FROM seljakott")==="11","Vale kustutamine");
+    sql("DELETE FROM seljakott WHERE ressurss_id IN (1,2)");
+    sql("UPDATE parv SET merekolblik=1 WHERE id=2",true);
+    sql("UPDATE parv SET merekolblik=1 WHERE id=1");
+    check(sql("SELECT sum(kogus) FROM seljakott")==="5","Varude säilimine");
+    click("#dock","Laadi");
+    check(!el("#bag button"),"Pardal olevat toitu ei tohi süüa");
+    click("#dock","Tõsta");
+    check(el("#bag button") && !el("#dock").textContent.includes("Asu merele"),"Varud kotis");
+    click("#dock","Laadi");
+    check(document.body.scrollWidth<=390,"Mobiilivaate laius");
+    click("#dock","Asu merele");
+    check(el("#ending").open && el("#outcome").textContent.includes("Pääsesid"),"Võit");
+    await restart();
+    sql(first);
+    click("#trip","Mäenõlv");
+    click("#trip","Tagasi");
+    sql(materials);
+    click("#trip","Vrakk");
+    click("#trip","Tagasi");
+    click("#trip","Vrakk");
+    check(el("#ending").open && el("#outcome").textContent.includes("lõppes"),"Kaotus");
+    await restart();
+
+    // Eraldi piirjuhtum: ülejääk ja null energia rannas.
+    sql(first);
+    click("#trip","Palmisalu");
+    click("#trip","Tagasi");
+    sql(`UPDATE mangija SET piirkond_id=3; INSERT INTO seljakott VALUES(1,5,0);
+         UPDATE mangija SET piirkond_id=6; INSERT INTO seljakott VALUES(2,3,0);
+         UPDATE mangija SET piirkond_id=2; INSERT INTO seljakott VALUES(3,2,0);
+         UPDATE mangija SET piirkond_id=5; INSERT INTO seljakott VALUES(4,2,0);
+         UPDATE mangija SET piirkond_id=1, energia=0;`);
+    check(!el("#ending").open,"Enneaegne kaotus");
+    click("#dock","Alusta ehitamist");
+    sql("DELETE FROM seljakott WHERE ressurss_id<3");
+    sql("UPDATE parv SET merekolblik=1 WHERE id IN (1)");
+    check(sql("SELECT kogus FROM seljakott ORDER BY ressurss_id")==="1,1,2,2","Materjalide ülejääk");
+  });
+  console.log("Võit, kaotus, lähtestamine ja ülejäägid kontrollitud.");
+}
+
+chromium.launch({channel:"chrome"}).then(async browser=>{
+  try { await test(browser); } finally { await browser.close(); }
+});

@@ -8,6 +8,12 @@ const error = document.querySelector('[role="alert"]');
 const stats = document.querySelectorAll(".olek strong");
 const empty = results.textContent;
 let db;
+let SQLite;
+let phase = "collect";
+const dock = document.querySelector("#dock");
+const ending = document.querySelector("#ending");
+ending.oncancel = event => event.preventDefault();
+ending.querySelector("button").onclick = start;
 const mission = document.querySelector("#mission");
 const initialMission = mission.innerHTML;
 const trip = document.querySelector("#trip");
@@ -86,11 +92,12 @@ function showSummary(stock, rows, energy) {
   routes.id = "routes";
   let missing = false;
   for (const [name,,total,id,need,held,type] of stock) {
-    const deficit = Math.max(0,need-held);
+    const deficit = type === "materjal" && phase !== "collect" ? 0 : Math.max(0,need-held);
     missing ||= deficit > 0;
     const button = document.createElement("button");
     button.disabled = !deficit;
-    button.textContent = name + " · kotis " + held + "/" + need + " · puudu " + deficit + " · saarel " + total;
+    button.textContent = type === "materjal" && phase !== "collect" ? name + " · ehituseks kasutatud" :
+      name + " · kotis " + held + "/" + need + " · puudu " + deficit + " · saarel " + total;
     button.onclick = () => {
       routes.replaceChildren();
       const places = db.exec(`SELECT nimi,id,energiakulu,kogus FROM kohad JOIN leiud
@@ -179,12 +186,12 @@ function consume(id, gain) {
 }
 
 function showBag(energy) {
-  const items = db.exec(`SELECT r.id,nimi,kogus,liik,energia FROM seljakott s
+  const items = db.exec(`SELECT r.id,nimi,kogus,liik,energia,pardal FROM seljakott s
     JOIN ressursid r ON r.id=s.ressurss_id ORDER BY nimi`)[0]?.values ?? [];
-  for (const [id,name,count,type,gain] of items) {
+  for (const [id,name,count,type,gain,loaded] of items) {
     const row = document.createElement("div");
-    row.textContent = name + " × " + count;
-    if (type === "toit" || type === "vesi") {
+    row.textContent = name + " × " + count + (loaded ? " · pardal" : "");
+    if (!loaded && (type === "toit" || type === "vesi")) {
       const button = document.createElement("button");
       button.disabled = energy >= 20;
       button.textContent = button.disabled ? "Energia täis" :
@@ -284,18 +291,103 @@ function showTrip(id, cost, energy, rows) {
   }
 }
 
+function finish(won) {
+  ending.querySelector("h2").textContent = won ? "🏆 Pääsesid saarelt!" : "Retk lõppes";
+  ending.querySelector("p").textContent = won
+    ? "Parv peab lainetele vastu. Toidu ja joogivee toel jõudsid mandrile. Retki kokku " + trips + "."
+    : "Energiat ei jätku järgmiseks teekonnaks ja sul pole enam võimalik jõudu taastada. Proovi järgmisel korral jätta varu tagasiteeks.";
+  ending.showModal();
+}
+
+function showDock(id, energy, cost, ready) {
+  const [[wood,rope,food,water,loaded,fuel]] = db.exec(`SELECT
+    COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=1),0),
+    COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=2),0),
+    COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=3),0),
+    COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=4),0),
+    COUNT(*) FILTER(WHERE ressurss_id IN (3,4) AND pardal=1 AND kogus>=2),
+    COUNT(*) FILTER(WHERE ressurss_id IN (3,4,7) AND pardal=0) FROM seljakott`)[0].values;
+  const materials = wood>=4 && rope>=2;
+  const supplies = food>=2 && water>=2;
+  const built = phase === "ready" && ready;
+  const building = phase === "delete" || phase === "update";
+  const beach = id === 1;
+  const localFood = db.exec("SELECT 1 FROM leiud WHERE piirkond_id=? AND kogus>0 AND ressurss_id IN (3,4,7)",[id]).length;
+  const canTravel = beach ? db.exec(`SELECT nimi FROM kohad WHERE id<>1 AND energiakulu<=?`,[energy])[0]?.values
+    .some(([name])=>unlocked.has(name) || (!trips && name==="Palmisalu") ||
+      (trips && db.exec("SELECT 1 FROM leiud JOIN kohad ON kohad.id=piirkond_id WHERE nimi=? AND kogus>0 AND ressurss_id IN (1,2,3,4,5,6)",[name]).length)) : energy >= cost;
+  if (!canTravel && !fuel && !localFood && !(beach && supplies && (materials || phase !== "collect"))) {
+    finish(false);
+    return;
+  }
+  dock.innerHTML = "<h2>Põgenemisplaan</h2>";
+  function line(text) {
+    const p = document.createElement("p");
+    p.textContent = text;
+    dock.append(p);
+  }
+  function action(label, fn) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.onclick = fn;
+    dock.append(button);
+  }
+  function amount(name,n,need) {
+    return name+" "+n+"/"+need+(n<need ? " (puudu "+(need-n)+")" : " ✓");
+  }
+  line(built ? "🛶 Parv on valmis" : phase==="update" ? "Materjalid kasutatud" :
+    amount("Puit",wood,4)+" · "+amount("Köis",rope,2));
+  line(amount("Kookospähkel",food,2)+" · "+amount("Joogivesi",water,2));
+  if (!beach) return line("Parve saad ehitada rannas.");
+  if (building) {
+    const remove = phase === "delete";
+    mission.innerHTML = remove
+      ? `<h2>Ehita parv</h2><p>Eemalda DELETE-käsuga seljakotist ainult puit ja köis. Ehituse ajaks on ülejääk kõrvale pandud.</p>
+        <aside>Tabel <code>seljakott</code> · <code>ressurss_id</code>, <code>kogus</code>, <code>pardal</code>. Puidu ID on 1 ja köie ID 2. Jäta teised read alles.</aside>`
+      : `<h2>Kontrolli parve</h2><p>Märgi parv UPDATE-käsuga merekõlblikuks.</p>
+        <aside>Tabel <code>parv</code> · vali <code>id = 1</code> ja sea veeru <code>merekolblik</code> väärtuseks 1.</aside>`;
+    trip.replaceChildren();
+    line("Jätka SQL-i tööalas.");
+    if (remove) action("Katkesta ehitus",()=>{ phase="collect"; refresh(); });
+  } else if (!built) {
+    if (!materials) line("Kogu puuduvad materjalid.");
+    else action("Alusta ehitamist",()=>{
+      phase="delete";
+      editor.value=error.textContent="";
+      results.textContent=empty;
+      message.textContent="Ehituseks on eraldatud 4 ühikut puitu ja 2 köit.";
+      refresh();
+      editor.focus();
+    });
+  } else if (!supplies) line("Too puuduvad reisivarud randa.");
+  else if (completed.size < searches.length) {
+    line("Enne väljasõitu lõpeta rannas otsingud "+searches.filter((_,i)=>!completed.has(i)).map(s=>s.title).join(", ")+".");
+  }
+  else if (loaded!==2) action("Laadi reisivarud pardale",()=>{
+    db.run("UPDATE seljakott SET pardal=1 WHERE ressurss_id IN (3,4)");
+    results.textContent=empty;
+    refresh();
+  });
+  else {
+    line("Pardal · "+food+" kookospähklit ja "+water+" ühikut vett");
+    action("Asu merele",()=>finish(true));
+    action("Tõsta varud tagasi kotti",()=>{ db.run("UPDATE seljakott SET pardal=0"); refresh(); });
+  }
+}
+
 function refresh(rows) {
+  dock.replaceChildren();
   trip.replaceChildren();
   bag.replaceChildren();
   // Mängija võib katsetades ka tabelite struktuuri muuta.
   try {
     const [[energy, count, ready, place, id, cost]] = db.exec(`
-      SELECT energia, (SELECT sum(kogus) FROM seljakott), merekolblik, nimi, kohad.id, energiakulu
+      SELECT energia, (SELECT sum(kogus) FROM seljakott WHERE pardal=0), merekolblik, nimi, kohad.id, energiakulu
       FROM mangija JOIN kohad ON kohad.id = piirkond_id CROSS JOIN parv
     `)[0].values;
     stats[0].textContent = energy + " / 20";
     stats[1].textContent = count ? count + (count === 1 ? " ühik" : " ühikut") : "Tühi";
-    stats[2].textContent = ready ? "Valmis" : "Ehitamata";
+    stats[2].textContent = ready && phase==="ready" ? "Valmis" : "Ehitamata";
     document.querySelector(".too small").textContent = (trips + 1) + ". RETK / 📍 " + place.toUpperCase();
     for (const pin of document.querySelectorAll("figure b")) {
       const name = pin.textContent.replace("📍 ", "");
@@ -305,7 +397,8 @@ function refresh(rows) {
       else pin.removeAttribute("aria-current");
     }
     showBag(energy);
-    showTrip(id, cost, energy, rows);
+    if (phase!=="delete" && phase!=="update") showTrip(id, cost, energy, rows);
+    showDock(id, energy, cost, ready);
   } catch {
     for (const item of stats) item.textContent = "—";
     message.textContent += " Mänguseisu taastamiseks vali „Alusta uuesti“.";
@@ -323,13 +416,54 @@ function addRow(table, values, tag) {
   }
 }
 
+// Ehituskatse muudab koopiat. Päris varudest kulub ainult plaanis ette nähtud kogus.
+function buildingAttempt() {
+  const copy = new SQLite.Database(db.export());
+  db.run("PRAGMA foreign_keys=ON");
+  copy.run("PRAGMA foreign_keys=ON");
+  if (phase==="delete") copy.run(`UPDATE seljakott SET kogus=CASE ressurss_id WHEN 1 THEN 4 ELSE 2 END
+    WHERE ressurss_id IN (1,2)`);
+  const changes = () => copy.exec("SELECT total_changes()")[0].values[0][0];
+  const initialChanges = changes();
+  const read = table => copy.exec("SELECT * FROM "+table+" ORDER BY rowid")[0]?.values ?? [];
+  const snapshot = () => ["kohad","ressursid","leiud","vajadused","mangija","seljakott","parv"].map(read);
+  const original = snapshot();
+  const expected = structuredClone(original);
+  if (phase==="delete") expected[5] = expected[5].filter(([id])=>id!==1 && id!==2);
+  else expected[6] = [[1,1]];
+  return {copy, validate(hasResult) {
+    const actual = JSON.stringify(snapshot());
+    if (actual===JSON.stringify(original)) {
+      if (!hasResult || changes()!==initialChanges) throw new Error("Vajalik muudatus jäi tegemata. Kontrolli tingimust.");
+      return;
+    }
+    if (actual!==JSON.stringify(expected)) throw new Error(phase==="delete"
+      ? "Eemalda ainult puit ja köis. Sinu varud on alles."
+      : "Muuda ainult parve merekõlblikkust. Proovi uuesti.");
+    if (phase==="delete") {
+      db.run(`SAVEPOINT ehita;
+        DELETE FROM seljakott WHERE (ressurss_id=1 AND kogus=4) OR (ressurss_id=2 AND kogus=2);
+        UPDATE seljakott SET kogus=kogus-CASE ressurss_id WHEN 1 THEN 4 ELSE 2 END WHERE ressurss_id IN (1,2);
+        DROP TRIGGER parve_lukk; RELEASE ehita;`);
+      phase="update";
+      message.textContent="Materjalid kasutatud. Märgi parv merekõlblikuks.";
+    } else {
+      db.run("UPDATE parv SET merekolblik=1 WHERE id=1");
+      phase="ready";
+      message.textContent="Parv on valmis! Vaata põgenemisplaani.";
+    }
+  }};
+}
+
 function execute() {
   let rows;
+  let attempt;
   error.textContent = "";
   results.replaceChildren();
   message.textContent = "Kirjuta SQL-päring.";
   try {
-    for (const stmt of db.iterateStatements(editor.value)) {
+    if (phase==="delete" || phase==="update") attempt=buildingAttempt();
+    for (const stmt of (attempt?.copy ?? db).iterateStatements(editor.value)) {
       try {
         let more = stmt.step();
         const columns = stmt.getColumnNames();
@@ -358,18 +492,25 @@ function execute() {
         stmt.free();
       }
     }
+    attempt?.validate(Boolean(rows));
   } catch (e) {
     message.textContent = "Paranda päringut ja proovi uuesti.";
     error.textContent = e.message;
+  } finally {
+    attempt?.copy.close();
   }
   refresh(error.textContent ? undefined : rows);
 }
 
 async function start() {
   try {
-    const SQL = await initSqlJs();
-    const next = new SQL.Database();
+    SQLite = await initSqlJs();
+    const next = new SQLite.Database();
     next.run(algseis);
+    next.run(`CREATE TRIGGER parve_lukk BEFORE UPDATE ON parv
+      BEGIN SELECT RAISE(ABORT,'Esmalt kasuta rannas ehitusmaterjalid.'); END;`);
+    ending.close();
+    phase="collect";
     db?.close();
     db = next;
     solved = false;

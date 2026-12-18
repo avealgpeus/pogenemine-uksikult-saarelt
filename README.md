@@ -2,7 +2,7 @@
 
 Pärast laevahukku ärkad liivarannal. Vrakist on alles vaid mõni laud ja rebenenud puri. Et saarelt pääseda, pead koguma puitu ja köit, ehitama rannas parve ning varuma merereisiks toitu ja joogivett.
 
-Ava projekti kaustas `index.html` brauseriga. Saad uurida kõiki kuut piirkonda, koguda varusid ja taastada energiat. Parve ehitamine ja põgenemine on veel arendamisel.
+Ava projekti kaustas `index.html` brauseriga. Uuri kuut piirkonda, kogu varusid, ehita parv ja põgene saarelt.
 
 Igal vahelehel on oma SQLite 3.49.1 andmebaas (sql.js 1.13.0). Lehe värskendamine või **Alusta uuesti** kustutab selle vahelehe muudatused. Pärast failide `sql/skeem.sql` või `sql/algandmed.sql` muutmist uuenda brauseri algandmeid käsuga `node sql/koosta.mjs`.
 
@@ -50,7 +50,7 @@ Numbrid viitavad ülesande kohustuslikule loetelule.
 | Leia joogivee ja kookospähklite varud | IN (8) | Töötab |
 | Võrdle valitud varude leiukohtade arvu ja koguseid ressursi kaupa | IN (8), COUNT (13), SUM (14), GROUP BY (15) | Töötab |
 | Lisa leiud seljakotti | INSERT (16) | Töötab |
-| Eemalda kasutatud materjalid ja märgi parv merekõlblikuks | DELETE (18), UPDATE (17) | Plaanis |
+| Eemalda kasutatud materjalid ja märgi parv merekõlblikuks | DELETE (18), UPDATE (17) | Töötab |
 
 ## Näidisretk
 
@@ -70,9 +70,13 @@ ORDER BY energiakulu;
 
 Palmisalus käimine maksab edasi-tagasi 8 punkti. Randa jõudes jääb sul alles 4 punkti. Mäenõlvalt tagasitulekuks jääks aga 2 punkti puudu. Kui sul pole kaasas toitu ega vett, vali Palmisalu.
 
-## Parve ehitamine ja mängu lõpp (plaanis)
+## Parve ehitamine ja mängu lõpp
 
-Rannas võrdle seljakoti sisu ehitusplaaniga. Kui materjale on piisavalt, eemalda käsuga `DELETE` seljakotist ainult ehituseks kasutatud materjalid. Seejärel märgi parv käsuga `UPDATE` merekõlblikuks. Kui jätad toidu ja vee alles, saad need reisile kaasa võtta.
+1. Too randa vähemalt 4 ühikut puitu ja 2 köit. Vali kaardi all **Alusta ehitamist**. Mäng eraldab täpse koguse ja hoiab ülejäägi ehituse ajal kõrvale.
+2. Eemalda käsuga `DELETE` tabelist `seljakott` ainult puidu ja köie read. Kasuta veergu `ressurss_id`. Puidu ID on 1 ja köie ID 2. Liiga laia käsu korral saad varusid kaotamata uuesti proovida.
+3. Käivita eraldi `UPDATE`, mis seab tabelis `parv` rea `id = 1` veeru `merekolblik` väärtuseks 1. Ehituse ajal kontrollib mäng muudatusi andmebaasi koopias. Ainult nõutud muudatus kandub mängu üle.
+4. Lõpeta kõik neli rannaotsingut. Linnuke näitab, millised on tehtud. Kogu vähemalt 2 kookospähklit ja 2 ühikut joogivett. Vali rannas **Laadi reisivarud pardale**. Pardale lähevad kõik kaasas olevad kookospähklid ja kogu joogivesi. Nende kasutamiseks tuleb need esmalt tagasi kotti tõsta.
+5. Kontrolli pardal olevaid koguseid ja vali **Asu merele**. Ehitamine ega merele asumine ei kuluta energiat.
 
 - **Võidad**, kui parv on valmis, nõutud kogus toitu ja joogivett on pardal ning valid **Asu merele**.
 - **Kaotad**, kui sul ei jätku energiat ühekski võimalikuks retkeks, sa ei saa enam energiat taastada ega kohapeal põgenemist lõpule viia.
