@@ -62,3 +62,7 @@ td,th { border-radius: 5px; white-space: pre-wrap; overflow-wrap: anywhere }
 #bag:not(:empty) { padding: 12px 20px; border-bottom: 1px solid #e2dbc7 }
 #bag div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; overflow-wrap: anywhere }
 #bag button { padding: 8px 12px }
+#searches { display: flex; flex-wrap: wrap; gap: 6px }
+#searches button { padding: 8px 10px; font-size: 14px }
+#searches button[aria-pressed=true] { color: white; background: #075d56 }
+#mission aside { overflow-wrap: anywhere }

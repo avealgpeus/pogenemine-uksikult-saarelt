@@ -2,7 +2,7 @@
 
 Pärast laevahukku ärkad liivarannal. Vrakist on alles vaid mõni laud ja rebenenud puri. Et saarelt pääseda, pead koguma puitu ja köit, ehitama rannas parve ning varuma merereisiks toitu ja joogivett.
 
-Ava projekti kaustas `index.html` brauseriga. Esimesel retkel saad leida puidukohti, valida sihtkoha, uurida ja koguda sealseid varusid ning randa tagasi tulla. Mäng kontrollib puidukohtade ja kohalike varude päringute tulemusi.
+Ava projekti kaustas `index.html` brauseriga. Saad uurida kõiki kuut piirkonda, koguda varusid ja taastada energiat. Parve ehitamine ja põgenemine on veel arendamisel.
 
 Igal vahelehel on oma SQLite 3.49.1 andmebaas (sql.js 1.13.0). Lehe värskendamine või **Alusta uuesti** kustutab selle vahelehe muudatused. Pärast failide `sql/skeem.sql` või `sql/algandmed.sql` muutmist uuenda brauseri algandmeid käsuga `node sql/koosta.mjs`.
 
@@ -17,6 +17,16 @@ Igal vahelehel on oma SQLite 3.49.1 andmebaas (sql.js 1.13.0). Lehe värskendami
 7. Seljakotis kulutab **Söö** või **Joo** ühe ühiku. Mango annab 3, kookospähkel 4 ja joogivesi 2 energiapunkti. Üle 20 punkti energiat koguda ei saa. Täis energiaga on nupp lukus. Hoia merereisiks kaks kookospähklit ja kaks ühikut joogivett.
 8. **Tagasi randa** kulutab sama palju energiat kui minek. Kaasa võetud esemed jäävad seljakotti.
 
+## Uued retked
+
+Esimeselt retkelt randa naastes vali otsing. Kirjuta päring ülesandes antud veergude järjekorras. Mäng võrdleb tulemusi praeguste varudega ja märgib õnnestunud otsingu linnukesega. Leitud paigad jäävad avatuks ka pärast varude lõppemist. Uuesti alustades tuleb sihtkohad uuesti leida.
+
+- **Materjalid** – leia kordusteta paigad, kus leidub veel puitu või köit. Vrakk pakub mõlemat. Koopast saab köit.
+- **Kirves** – leia väikseima energiakuluga paik, kus on veel kirves. Kui oled Vrakilt raudkirve ära toonud, tasub sama päringut korrata.
+- **Reisivarud** – võrdle joogivee ja kookospähklite allesolevaid koguseid eri paikades. Allikal saad vett juua või selle randa viia.
+
+Sihtkoha nupul on ühe otsa hind. Vrakil käimine kulutab edasi-tagasi 4, Allikal 6 ja Koopas 10 energiapunkti. Kui tagasiteeks energiat napib, vaata enne lahkumist, kas saad seljakotist midagi süüa või juua.
+
 ## Mängija SQL-i kasutusplaan
 
 Numbrid viitavad ülesande kohustuslikule loetelule.
@@ -25,8 +35,9 @@ Numbrid viitavad ülesande kohustuslikule loetelule.
 |---|---|---|
 | Leia vähemalt kahe puiduühikuga paigad ja võrdle energiakulu | SELECT (1), FROM (2), WHERE (4), võrdlus >= (5), ORDER BY (10) | Töötab |
 | Leia praeguse piirkonna varud, mille kogus on positiivne | WHERE (4), võrdlus > (5), AND (6), INNER JOIN … ON (12) | Töötab |
-| Leia kordusteta paigad, kus leidub puitu või köit ja kogus on positiivne | DISTINCT (3), AND (6), OR (7), INNER JOIN … ON (12) | Plaanis |
-| Otsi nimeosa järgi kirveid ja leia odavaim sihtkoht | LIKE (9), LIMIT (11) | Plaanis |
+| Leia kordusteta paigad, kus leidub puitu või köit ja kogus on positiivne | DISTINCT (3), AND (6), OR (7), INNER JOIN … ON (12) | Töötab |
+| Otsi nimeosa järgi kirveid ja leia odavaim sihtkoht | LIKE (9), ORDER BY (10), LIMIT (11) | Töötab |
+| Leia joogivee ja kookospähklite varud | IN (8) | Töötab |
 | Võrdle valitud varude leiukohtade arvu ja koguseid ressursi kaupa | IN (8), COUNT (13), SUM (14), GROUP BY (15) | Plaanis |
 | Lisa leiud seljakotti | INSERT (16) | Töötab |
 | Eemalda kasutatud materjalid ja märgi parv merekõlblikuks | DELETE (18), UPDATE (17) | Plaanis |

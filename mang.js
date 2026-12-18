@@ -14,6 +14,78 @@ const trip = document.querySelector("#trip");
 let solved = false;
 const bag = document.querySelector("#bag");
 const surveyed = new Set();
+const unlocked = new Set();
+const completed = new Set();
+let search = 0;
+let trips = 0;
+
+const sources = ` FROM kohad k JOIN leiud l ON k.id=l.piirkond_id
+  JOIN ressursid r ON r.id=l.ressurss_id WHERE l.kogus>0 AND `;
+const searches = [
+  {
+    title: "Materjalid",
+    task: "Leia puitu või köit pakkuvate paikade nimed kordusteta. Kasuta DISTINCT ja OR. Pane OR-tingimused sulgudesse.",
+    sql: "SELECT DISTINCT k.nimi" + sources + "(r.nimi='Puit' OR r.nimi='Köis')"
+  },
+  {
+    title: "Kirves",
+    task: "Leia väikseima energiakuluga paik, kus leidub kirves. Näita paiga nime, eseme nime ja energiakulu. Kasuta LIKE mustrit '%kirves', ORDER BY ja LIMIT.",
+    sql: "SELECT k.nimi,r.nimi,k.energiakulu" + sources +
+      "r.nimi LIKE '%kirves' ORDER BY k.energiakulu LIMIT 1"
+  },
+  {
+    title: "Reisivarud",
+    task: "Leia IN-loendi abil joogivesi ja kookospähklid. Näita paiga nime, eseme nime ja allesolevat kogust.",
+    sql: "SELECT k.nimi,r.nimi,l.kogus" + sources + "r.nimi IN ('Joogivesi','Kookospähkel')"
+  }
+];
+
+function showSearch(energy, rows) {
+  const current = searches[search];
+  const expected = db.exec(current.sql)[0]?.values ?? [];
+  const before = unlocked.size;
+  // Võrdle ka korduste arvu, kuid mitte veerupealkirju ega ridade järjekorda.
+  const key = values => JSON.stringify(values.map(row => JSON.stringify(row)).sort());
+  const match = rows && key(rows) === key(expected);
+  if (match) {
+    completed.add(search);
+    for (const [name] of expected) unlocked.add(name);
+  }
+  mission.innerHTML = `<h2>Planeeri järgmine retk</h2>
+    <div id="searches"></div><p></p>
+    <aside>Kasuta ainult leide, mille <code>leiud.kogus &gt; 0</code>.
+    <br><code>kohad.id = leiud.piirkond_id</code>
+    <br><code>ressursid.id = leiud.ressurss_id</code>
+    <br>Paik <code>kohad.nimi</code>, hind <code>kohad.energiakulu</code>,
+    ese <code>ressursid.nimi</code>.
+    <br>Varude nimed on Puit, Köis, Joogivesi ja Kookospähkel.</aside>`;
+  mission.querySelector("p").textContent = current.task;
+  searches.forEach(({title}, i) => {
+    const button = document.createElement("button");
+    button.textContent = (completed.has(i) ? "✓ " : "") + title;
+    button.setAttribute("aria-pressed", i === search);
+    button.onclick = () => {
+      search = i;
+      results.textContent = empty;
+      error.textContent = "";
+      message.textContent = "Valitud otsing – " + title;
+      refresh();
+    };
+    mission.querySelector("#searches").append(button);
+  });
+  if (match) {
+    trip.textContent = "Otsing õnnestus! Uusi sihtkohti – " + (unlocked.size - before) + ".";
+  } else if (rows) {
+    trip.textContent = "Kontrolli veergude järjekorda, kordusi ja allesolevaid koguseid.";
+  }
+  const heading = document.createElement("strong");
+  heading.textContent = "Avatud sihtkohad · ühe otsa hind";
+  trip.append(heading);
+  const places = db.exec("SELECT nimi,id,energiakulu FROM kohad ORDER BY energiakulu")[0].values;
+  for (const [name,id,cost] of places) {
+    if (unlocked.has(name)) route(1,id,cost,energy,name);
+  }
+}
 
 function consume(id, gain) {
   db.run("SAVEPOINT tarbi");
@@ -75,6 +147,7 @@ function route(from, to, cost, energy, label) {
       db.run("UPDATE mangija SET piirkond_id=?, energia=energia-? WHERE id=1 AND piirkond_id=? AND energia>=?",
         [to, cost, from, cost]);
       if (!db.getRowsModified()) throw new Error("Kontrolli asukohta ja energiat.");
+      if (to === 1) trips++;
       editor.value = "";
       results.textContent = empty;
       error.textContent = "";
@@ -118,6 +191,7 @@ function showTrip(id, cost, energy, rows) {
     route(id, 1, cost, energy, "Tagasi randa");
     return;
   }
+  if (trips) return showSearch(energy, rows);
   mission.innerHTML = initialMission;
   const expected = db.exec("SELECT nimi, energiakulu, id, puit FROM piirkonnad WHERE puit>=2 AND id<>1 ORDER BY energiakulu")[0]?.values ?? [];
   if (!expected.length) {
@@ -135,6 +209,7 @@ function showTrip(id, cost, energy, rows) {
   mission.querySelector("aside").remove();
   trip.textContent = "Vajuta sihtkohale, et teele asuda. Hind on ühe otsa eest.";
   for (const [name, price, destination, wood] of expected) {
+    unlocked.add(name);
     route(1, destination, price, energy, name + " · " + wood + " puitu");
   }
 }
@@ -151,7 +226,7 @@ function refresh(rows) {
     stats[0].textContent = energy + " / 20";
     stats[1].textContent = count ? count + (count === 1 ? " ühik" : " ühikut") : "Tühi";
     stats[2].textContent = ready ? "Valmis" : "Ehitamata";
-    document.querySelector(".too small").textContent = "1. RETK / 📍 " + place.toUpperCase();
+    document.querySelector(".too small").textContent = (trips + 1) + ". RETK / 📍 " + place.toUpperCase();
     for (const pin of document.querySelectorAll("figure b")) {
       const name = pin.textContent.replace("📍 ", "");
       pin.textContent = name === place ? "📍 " + name : name;
@@ -229,6 +304,9 @@ async function start() {
     db = next;
     solved = false;
     surveyed.clear();
+    unlocked.clear();
+    completed.clear();
+    trips = search = 0;
     editor.value = error.textContent = "";
     results.textContent = empty;
     message.textContent = "Valmis · Ctrl + Enter";
