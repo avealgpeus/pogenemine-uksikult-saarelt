@@ -34,6 +34,17 @@ textarea:focus { outline: 3px solid #efae22 }
 .tegevus { display: flex; align-items: center; gap: 12px; justify-content: space-between; font-size: 14px; color: #4b6263 }
 [role=alert]:empty { display: none }
 td { text-align: center; background: #f0f4f3 }
+button:enabled { background: #ffce46; color: #173a35; cursor: pointer }
+button:enabled:hover { background: #ffdd83 }
+#run:enabled { background: #087766; color: white }
+#run:enabled:hover { background: #055e50 }
+#results { overflow: auto; max-height: 360px; color: #375451 }
+table { width: 100%; margin-bottom: 8px; font-size: 14px }
+caption { text-align: left; padding-bottom: 4px }
+th { background: #095458; color: white; padding: 9px }
+td,th { border-radius: 5px; white-space: pre-wrap; overflow-wrap: anywhere }
+[role=alert] { color: #a42c19; background: #ffede6; padding: 10px; overflow-wrap: anywhere }
+.olek div { min-width: 0; overflow-wrap: anywhere }
 @media(max-width:900px) {
   main { grid-template-columns: 100%; gap: 16px; padding: 16px 0 }
   .rida { flex-wrap: wrap; gap: 10px }

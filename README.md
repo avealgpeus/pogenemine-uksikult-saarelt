@@ -2,7 +2,9 @@
 
 Pärast laevahukku ärkad liivarannal. Vrakist on alles vaid mõni laud ja rebenenud puri. Et saarelt pääseda, pead koguma puitu ja köit, ehitama rannas parve ning varuma merereisiks toitu ja joogivett.
 
-Mäng on kavandamisel. Allpool on kirjas, kuidas brauseris mängimine hakkab käima.
+Ava projekti kaustas `index.html` brauseriga. SQL-i saad juba katsetada. Retked ja ülesannete automaatne kontroll on veel arendamisel.
+
+Igal vahelehel on oma SQLite 3.49.1 andmebaas (sql.js 1.13.0). Lehe värskendamine või **Alusta uuesti** kustutab selle vahelehe muudatused. Pärast failide `sql/skeem.sql` või `sql/algandmed.sql` muutmist uuenda brauseri algandmeid käsuga `node sql/koosta.mjs`.
 
 ## Kuidas mängida
 
