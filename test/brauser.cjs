@@ -140,11 +140,11 @@ async function test(browser) {
   await search.first().click();
   assert.equal(await choices.filter({hasText:"Palmisalu"}).count(),1);
   const join = " FROM leiud l JOIN ressursid r ON r.id=l.ressurss_id JOIN kohad k ON k.id=l.piirkond_id WHERE l.kogus>0 AND ";
-  const materials = join + "(r.nimi='Puit' OR r.nimi='Köis') ORDER BY k.nimi DESC";
+  const materials = join + "(r.nimi='Puit' OR r.nimi='Köis') ORDER BY k.energiakulu";
   await query("SELECT k.nimi"+materials);
   assert.match(await a.textContent("#trip"), /kordusi/);
   assert.equal(await choices.count(),2);
-  await query("SELECT DISTINCT k.nimi AS paik"+materials);
+  await query("SELECT DISTINCT k.nimi AS paik,r.nimi,l.kogus,k.energiakulu"+materials);
   assert.equal(await choices.count(),4);
   assert.equal(await choices.filter({hasText:"Vrakk"}).count(),1);
   await search.nth(1).click();
@@ -164,7 +164,7 @@ async function test(browser) {
   assert.deepEqual(await query("SELECT r.nimi,s.kogus FROM seljakott s JOIN ressursid r ON r.id=s.ressurss_id WHERE r.nimi LIKE 'Kir%' LIMIT 1"),["Kirves","1"]);
   assert.match(await a.textContent("#trip"), /õnnestus/);
   await search.nth(2).click();
-  await query("SELECT k.nimi,r.nimi,l.kogus"+join+"r.nimi IN ('Kookospähkel','Joogivesi','Mango')");
+  await query("SELECT k.nimi,r.nimi,l.kogus,k.energiakulu"+join+"r.nimi IN ('Kookospähkel','Joogivesi','Mango' ) ORDER BY 4");
   await visit("Allikas",5,4,13);
   await bag.getByText(/Joo/).click();
   assert.equal(await energy.textContent(),"15 / 20");

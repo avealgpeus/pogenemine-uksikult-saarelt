@@ -41,28 +41,34 @@ const summary = {
         LEFT JOIN seljakott s ON s.ressurss_id=r.id
         GROUP BY r.id ORDER BY r.id`
 };
-function materialSearch() {
-  const missing = phase === "collect" ? db.exec(`SELECT v.ressurss_id
+function stockSearch(purpose) {
+  const building = purpose === "ehitus";
+  const missing = building && phase !== "collect" ? [] : db.exec(`SELECT v.ressurss_id
     FROM vajadused v LEFT JOIN seljakott s USING(ressurss_id)
-    WHERE v.otstarve='ehitus' AND COALESCE(s.kogus,0)<v.kogus`)[0]?.values ?? [] : [];
-  const title = "Materjalid";
+    WHERE v.otstarve=? AND COALESCE(s.kogus,0)<v.kogus ORDER BY v.ressurss_id`,[purpose])[0]?.values ?? [];
+  const title = building ? "Materjalid" : "Reisivarud";
   if (!missing.length) return {
-    title, goal: "Kontrolli ehituskoguseid",
-    task: "Materjalid on olemas või juba kasutatud. Kontrolli, kui palju puitu ja köit parve ehitamiseks vaja on. Kuva materjali nimi ja vajalik kogus.",
-    hint: "Ühenda vajadused.ressurss_id ja ressursid.id. Vali ressursid.nimi ja vajadused.kogus, kui vajadused.otstarve = 'ehitus'.",
-    sql: "SELECT r.nimi,v.kogus FROM vajadused v JOIN ressursid r ON r.id=v.ressurss_id WHERE v.otstarve='ehitus'",
+    title, goal: building ? "Kontrolli ehituskoguseid" : "Kontrolli reisivarusid",
+    task: building ? "Materjalid on olemas või juba kasutatud. Kontrolli, kui palju puitu ja köit parve ehitamiseks vaja on. Kuva materjali nimi ja vajalik kogus." :
+      "Reisivarud on koos. Kontrolli, kui palju iga varu merereisiks vaja on. Kuva eseme nimi ja vajalik kogus.",
+    hint: "Ühenda vajadused.ressurss_id ja ressursid.id. Vali ressursid.nimi ja vajadused.kogus, kui vajadused.otstarve = '"+purpose+"'.",
+    sql: "SELECT r.nimi,v.kogus FROM vajadused v JOIN ressursid r ON r.id=v.ressurss_id WHERE v.otstarve='"+purpose+"'",
     review: true
   };
-  const both = missing.length===2;
-  const wood = missing[0][0]===1;
-  const what = both ? "puitu või köit" : wood ? "puitu" : "köit";
-  const item = wood ? "Puit" : "Köis";
+  const names = {1:"Puit",2:"Köis",3:"Kookospähkel",4:"Joogivesi",7:"Mango"};
+  const forms = {1:"puitu",2:"köit",3:"kookospähkleid",4:"joogivett",7:"mangosid"};
+  const multiple = missing.length>1;
+  const what = new Intl.ListFormat("et",{type:"disjunction"}).format(missing.map(([id])=>forms[id]));
+  const items = missing.map(([id])=>names[id]);
   return {
     title, goal: "Leia "+what,
-    task: "Leia nende paikade nimed, kus leidub veel "+what+". Kuva iga paik üks kord käsuga DISTINCT." +
-      (both ? " Ühenda tingimused sõnaga OR ja pane need sulgudesse." : ""),
-    names: both ? "Puit ja Köis" : item,
-    sql: "SELECT DISTINCT k.nimi" + sources + (both ? "(r.nimi='Puit' OR r.nimi='Köis')" : "r.nimi='"+item+"'")
+    task: "Leia paigad, kus leidub "+what+". Kuva paiga nimi, "+(multiple ? "eseme nimi, " : "")+
+      "allesolev kogus ja ühe otsa energiakulu. Järjesta tulemused väikseimast energiakulust suurimani. "+
+      (building ? "Kasuta DISTINCT, et vältida korduvaid ridu." : "Kasuta IN-loendit."),
+    names: items.join(", "),
+    ordered: true,
+    sql: "SELECT DISTINCT k.nimi,"+(multiple ? "r.nimi," : "")+"l.kogus,k.energiakulu"+sources+
+      "r.nimi IN ('"+items.join("','")+"') ORDER BY k.energiakulu"
   };
 }
 const searches = [
@@ -75,12 +81,7 @@ const searches = [
     sql: "SELECT k.nimi,r.nimi,k.energiakulu" + sources +
       "r.nimi LIKE '%kirves' ORDER BY k.energiakulu LIMIT 1"
   },
-  {
-    title: "Reisivarud",
-    goal: "Leia toit ja joogivesi",
-    task: "Leia IN-loendi abil joogivesi, mangod ja kookospähklid. Näita paiga nime, eseme nime ja allesolevat kogust.",
-    sql: "SELECT k.nimi,r.nimi,l.kogus" + sources + "r.nimi IN ('Joogivesi','Kookospähkel','Mango')"
-  },
+  { title: "Reisivarud" },
   summary
 ];
 
@@ -144,7 +145,8 @@ function showSummary(stock, rows, energy) {
 }
 
 function showSearch(energy, rows) {
-  searches[0] = materialSearch();
+  searches[0] = stockSearch("ehitus");
+  searches[2] = stockSearch("reis");
   const current = searches[search];
   const axeInBag = hasAxe();
   const checkBag = current.title === "Kirves" && axeInBag;
@@ -154,7 +156,8 @@ function showSearch(energy, rows) {
   const before = unlocked.size;
   // Võrdle ka korduste arvu, kuid mitte veerupealkirju ega ridade järjekorda.
   const key = values => JSON.stringify(values.map(row => JSON.stringify(row)).sort());
-  const match = current !== summary && rows && key(rows) === key(expected);
+  const wrongOrder = current.ordered && rows?.[0]?.length === expected[0]?.length && rows?.some((row,i)=>i>0 && row.at(-1)<rows[i-1].at(-1));
+  const match = current !== summary && rows && !wrongOrder && key(rows) === key(expected);
   if (match) {
     completed.add(search);
     if (!checkBag && !current.review) for (const [name] of expected) unlocked.add(name);
@@ -166,7 +169,7 @@ function showSearch(energy, rows) {
     <br><code>kohad.id = leiud.piirkond_id</code>
     <br><code>ressursid.id = leiud.ressurss_id</code>
     <br>Paik <code>kohad.nimi</code>, hind <code>kohad.energiakulu</code>,
-    ese <code>ressursid.nimi</code>.
+    ese <code>ressursid.nimi</code>, kogus <code>leiud.kogus</code>.
     <br>Otsitavad varud · ${current.names ?? "Joogivesi, Mango ja Kookospähkel"}</aside>`;
   if (current.hint) mission.querySelector("aside").textContent = current.hint;
   const task = mission.querySelector("p");
@@ -181,14 +184,15 @@ function showSearch(energy, rows) {
   if (current === summary) showSummary(expected, rows, energy);
   if (current === summary) return;
   if (match) {
-    trip.textContent = current.review ? "Ehituskogused on kontrollitud." :
+    trip.textContent = current.review ? "Vajalikud kogused on kontrollitud." :
       checkBag ? "Kontroll õnnestus! Ühest kirvest piisab." :
       "Otsing õnnestus! Uusi sihtkohti – " + (unlocked.size - before) + ".";
     if (current.title==="Kirves" && !axeInBag && phase==="collect" && expected.length) {
       trip.textContent += " Vali sihtkohaks " + expected[0][0] + " ja uuri kohapeal, mida seal leidub.";
     }
   } else if (rows) {
-    trip.textContent = "Kontrolli veergude järjekorda, kordusi ja allesolevaid koguseid.";
+    trip.textContent = wrongOrder ? "Järjesta tulemused ühe otsa energiakulu järgi kasvavalt." :
+      "Kontrolli veergude järjekorda, kordusi ja allesolevaid koguseid.";
   }
   const heading = document.createElement("strong");
   heading.textContent = "Avatud sihtkohad · ühe otsa hind";
