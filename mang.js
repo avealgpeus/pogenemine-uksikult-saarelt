@@ -324,11 +324,12 @@ function hasAxe() {
 }
 
 function showDock(id, energy, cost, ready) {
-  const [[wood,rope,food,water,loaded,fuel]] = db.exec(`SELECT
+  const [[wood,rope,food,water,mango,loaded,fuel]] = db.exec(`SELECT
     COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=1),0),
     COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=2),0),
     COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=3),0),
     COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=4),0),
+    COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=7),0),
     COUNT(*) FILTER(WHERE ressurss_id IN (3,4) AND pardal=1 AND kogus>=2),
     COUNT(*) FILTER(WHERE ressurss_id IN (3,4,7) AND pardal=0) FROM seljakott`)[0].values;
   const materials = wood>=4 && rope>=2;
@@ -363,6 +364,7 @@ function showDock(id, energy, cost, ready) {
   line(built ? "🛶 Parv on valmis" : phase==="update" ? "Materjalid kasutatud" :
     amount("Puit",wood,4)+" · "+amount("Köis",rope,2));
   line(amount("Kookospähkel",food,2)+" · "+amount("Joogivesi",water,2));
+  line("Mango × "+mango+" · Üks mango annab +3 energiat.");
   if (phase==="collect" || building) {
     line(axe ? "Kirves on seljakotis ✓" : "Puidu töötlemiseks on vaja üht kivi- või raudkirvest.");
     if (!axe && !beach && db.exec("SELECT 1 FROM leiud WHERE piirkond_id=? AND ressurss_id IN (5,6) AND kogus>0",[id]).length) {
