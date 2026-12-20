@@ -49,8 +49,8 @@ const searches = [
   },
   {
     title: "Kirves",
-    goal: "Leia tööriist puidu töötlemiseks",
-    task: "Leia väikseima energiakuluga paik, kus leidub kirves. Näita paiga nime, eseme nime ja energiakulu. Kasuta LIKE mustrit '%kirves', ORDER BY ja LIMIT. Parve jaoks võta kohapeal seljakotti üks kivi- või raudkirves.",
+    goal: "Leia kirves",
+    task: "Leia väikseima energiakuluga paik, kus on veel mõni kirves. Näita paiga nime, eseme nime ja energiakulu. Kasuta LIKE mustrit '%kirves', ORDER BY ja LIMIT.",
     sql: "SELECT k.nimi,r.nimi,k.energiakulu" + sources +
       "r.nimi LIKE '%kirves' ORDER BY k.energiakulu LIMIT 1"
   },
@@ -143,13 +143,21 @@ function showSearch(energy, rows) {
     <br>Paik <code>kohad.nimi</code>, hind <code>kohad.energiakulu</code>,
     ese <code>ressursid.nimi</code>.
     <br>Varude nimed on Puit, Köis, Joogivesi ja Kookospähkel.</aside>`;
-  mission.querySelector("p").textContent = current.task;
+  const axeInBag = hasAxe();
+  const task = mission.querySelector("p");
+  task.textContent = current.task;
+  if (current.title === "Kirves") {
+    task.textContent = axeInBag
+      ? "Kirves on sul juba olemas. Teist pole vaja koguda. " + current.task
+      : current.task + " Võta leiukohast kaasa üks kivi- või raudkirves.";
+  }
   searches.forEach(({title,goal}, i) => {
     const button = document.createElement("button");
     const name = document.createElement("span");
     name.textContent = title;
     const detail = document.createElement("span");
-    detail.textContent = goal;
+    detail.textContent = title === "Kirves" && axeInBag ? "Kirves olemas ✓" : goal;
+    if (title === "Kirves" && axeInBag) name.textContent = "Kirveotsing";
     button.append(name,detail);
     button.setAttribute("aria-pressed", i === search);
     button.onclick = () => {
@@ -168,7 +176,7 @@ function showSearch(energy, rows) {
   if (current === summary) return;
   if (match) {
     trip.textContent = "Otsing õnnestus! Uusi sihtkohti – " + (unlocked.size - before) + ".";
-    if (current.title==="Kirves" && !hasAxe() && phase==="collect" && expected.length) {
+    if (current.title==="Kirves" && !axeInBag && phase==="collect" && expected.length) {
       trip.textContent += " Kirves ootab sind veel leiukohas. Vali " + expected[0][0] + " ja lisa kirves seal käsuga INSERT seljakotti.";
     }
   } else if (rows) {
