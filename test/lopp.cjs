@@ -25,6 +25,11 @@ async function test(browser, eatMango) {
     }
     const first="SELECT nimi,energiakulu FROM piirkonnad WHERE puit>=2 ORDER BY energiakulu";
     const join=" FROM kohad k JOIN leiud l ON k.id=l.piirkond_id JOIN ressursid r ON r.id=l.ressurss_id WHERE l.kogus>0 AND ";
+    function plan() {
+      sql(first);
+      check(!el("#trip button"),"Enne võrdlust ei saa teele asuda");
+      sql("SELECT k.nimi,r.nimi,l.kogus,k.energiakulu,k.energiakulu*2"+join+"k.id IN (2,3)");
+    }
     const materials="SELECT DISTINCT k.nimi"+join+"(r.nimi='Puit' OR r.nimi='Köis')";
     function collect(name,id,values) {
       click("#trip",name);
@@ -39,7 +44,7 @@ async function test(browser, eatMango) {
       check(sql("SELECT energia,piirkond_id,merekolblik FROM mangija CROSS JOIN parv")==="20,1,0","Lähtestamine");
     }
     sql("UPDATE parv SET merekolblik=1",true);
-    sql(first);
+    plan();
     collect("Palmisalu",2,"(1,3),(3,2),(7,2)");
     const progress=n=>check(el("#progress").textContent.endsWith(n+"/4"),"Edenemine "+n);
     progress(0);
@@ -92,7 +97,7 @@ async function test(browser, eatMango) {
     click("#dock","Asu merele");
     check(el("#ending").open && el("#outcome").textContent.includes("Pääsesid"),"Võit");
     await restart();
-    sql(first);
+    plan();
     collect("Mäenõlv",3,"(5,1)");
     click("#searches","Kirve kontroll");
     check(el("#searches").textContent.includes("Kirves olemas ✓"),"Kirves olemas");
@@ -113,7 +118,7 @@ async function test(browser, eatMango) {
     await restart();
 
     // Eraldi piirjuhtum: ülejääk ja null energia rannas.
-    sql(first);
+    plan();
     click("#trip","Palmisalu");
     click("#trip","Tagasi");
     sql(`UPDATE mangija SET piirkond_id=3; INSERT INTO seljakott VALUES(1,5,0);

@@ -19,6 +19,7 @@ const mission = document.querySelector("#mission");
 const initialMission = mission.innerHTML;
 const trip = document.querySelector("#trip");
 let solved = false;
+let compared = false;
 const bag = document.querySelector("#bag");
 const surveyed = new Set();
 const unlocked = new Set();
@@ -308,14 +309,41 @@ function showTrip(id, cost, energy, rows) {
     trip.textContent = "Sobivaid paiku pole. Algandmete taastamiseks vali „Alusta uuesti“.";
     return;
   }
-  if (rows) {
+  if (rows && !solved) {
     const hint = checkRows(rows, expected);
-    if (!hint) solved = true;
-    else if (!solved) trip.textContent = hint;
+    if (hint) trip.textContent = hint;
+    else {
+      solved = true;
+      rows = null;
+    }
   }
   if (!solved) return;
+  if (!compared) {
+    mission.innerHTML = `<h2>Võrdle kahe paiga varusid</h2>
+      <p>Puidukohad on leitud! <strong>Enne sihtkoha valimist tee veel üks SQL-päring.</strong>
+      Uuri, mida saad Palmisalust ja Mäenõlvalt kaasa võtta.</p>
+      <p>Kuva iga leiu kohta järjest paiga nimi, eseme nimi, kogus, ühe otsa energiakulu ja edasi-tagasi energiakulu.</p>
+      <aside>Ühenda tabelid käsuga <code>INNER JOIN</code>.<br>
+      <code>kohad.id = leiud.piirkond_id</code><br>
+      <code>ressursid.id = leiud.ressurss_id</code><br>
+      Vali <code>kohad.nimi IN ('Palmisalu', 'Mäenõlv')</code> ja <code>leiud.kogus &gt; 0</code>.
+      Tagasitee maksab sama palju kui minek, seega korruta <code>kohad.energiakulu</code> kahega.</aside>`;
+    if (rows) {
+      const stock = db.exec("SELECT k.nimi,r.nimi,l.kogus,k.energiakulu,k.energiakulu*2" +
+        sources + "k.nimi IN ('Palmisalu','Mäenõlv')")[0]?.values ?? [];
+      compared = stock.length > 0 && rows.length === stock.length &&
+        stock.every(item => rows.some(row => row.length === item.length && item.every((v,i)=>v===row[i])));
+    }
+    if (!compared) {
+      trip.textContent = !rows ? "Esimene päring õnnestus. Sihtkohad avanevad pärast võrdluspäringut." :
+        rows.some(row=>row.length!==5) ? "Vali kõik viis veergu ülesandes antud järjekorras." :
+        "Kontrolli, et mõlema paiga kõik leiud oleksid kirjas üks kord ja edasi-tagasi kulu oleks kahekordne.";
+      return;
+    }
+  }
+  mission.innerHTML = initialMission;
   mission.querySelector("h2").textContent = "Vali retke sihtkoht";
-  mission.querySelector("p").textContent = "Puidukohad leitud! Võrdle varusid ja energiakulu. Tagasisõit maksab sama palju kui minek.";
+  mission.querySelector("p").textContent = "Mõlemad päringud õnnestusid! Vali varude ja edasi-tagasi energiakulu põhjal oma esimene sihtkoht.";
   mission.querySelector("aside").remove();
   trip.textContent = "Vajuta sihtkohale, et teele asuda. Hind on ühe otsa eest.";
   for (const [name, price, destination, wood] of expected) {
@@ -579,6 +607,7 @@ async function start() {
     db = next;
     completion.load(db);
     solved = false;
+    compared = false;
     surveyed.clear();
     unlocked.clear();
     completed.clear();

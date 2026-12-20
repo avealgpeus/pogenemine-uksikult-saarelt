@@ -24,6 +24,14 @@ async function test(browser) {
   const choices = a.locator("#trip button");
   const energy = a.locator(".olek strong").first();
   const location = a.locator("figure [aria-current]");
+  const compare = "SELECT k.nimi,r.nimi,l.kogus,k.energiakulu,2*k.energiakulu FROM kohad k JOIN leiud l ON k.id=l.piirkond_id JOIN ressursid r ON r.id=l.ressurss_id WHERE k.nimi IN ('Palmisalu','Mäenõlv') AND l.kogus>0 ORDER BY 1 DESC";
+  assert.match(await a.textContent("#mission"), /veel üks SQL-päring/);
+  assert.equal(await choices.count(),0);
+  await query(compare+" LIMIT 5");
+  assert.equal(await choices.count(),0);
+  await query(compare.replace("2*k.","3*k."));
+  assert.equal(await choices.count(),0);
+  await query(compare);
   assert.equal(await choices.count(), 2);
   assert.equal(await energy.textContent(), "20 / 20");
   assert.match(await choices.first().textContent(), /Palmisalu.*4 ⚡/);
@@ -67,6 +75,8 @@ async function test(browser) {
     assert.equal(await energy.textContent(), "20 / 20");
   }
   await query("select nimi as paik, energiakulu as kulu from piirkonnad where puit > 1 order by 2");
+  assert.equal(await choices.count(),0);
+  await query(compare);
   await choices.last().click();
   assert.match(await location.textContent(), /Mäenõlv/);
   assert.equal(await energy.textContent(), "13 / 20");
@@ -84,6 +94,7 @@ async function test(browser) {
   assert.equal(await a.inputValue("#sql"), "SELEC 1");
   assert.deepEqual(await query("SELECT NULL, '<b>test</b>'"), ["NULL","<b>test</b>"]);
   await query(base);
+  await query(compare);
   await choices.first().click();
   await query("SELECT nimi FROM ressursid");
   assert.match(await a.textContent("#trip"), /Kontrolli piirkonda/);
