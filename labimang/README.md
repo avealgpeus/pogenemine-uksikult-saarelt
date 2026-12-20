@@ -134,9 +134,9 @@ SET merekolblik = 1
 WHERE id = 1;
 ```
 
-Pärast käsu käivitamist asendas mäng SQL-i tööala teatega „Parv on valmis!“ ja palus reisivarud pardale laadida.
+Vaates „Parv on valmis!“ nägin viimast `UPDATE`-käsku ja kinnitust, et käsk õnnestus. Olin lahendanud kõik 10 ülesannet (10/10) ja kasutanud kõiki 18 SQL-i võimalust (18/18). Järgmiseks tuli reisivarud pardale laadida.
 
-![Valmis parv, kogutud reisivarud ja laadimisjuhis enne merele asumist.](21-parve-kontroll.png)
+![Parv on valmis. UPDATE õnnestus, ülesandeid 10/10 ja SQL-i võimalusi 18/18.](21-parve-kontroll.png)
 
 ## 22. Reisivarude laadimine
 

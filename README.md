@@ -74,7 +74,7 @@ Tulemuses on kõik kuus eset. Puuduva varu nupuga saad võrrelda sihtkohti. Ehit
 
 1. Lahenda esimesed kaheksa ülesannet ja harjuta puuduvaid SQL-võtteid. Too randa vähemalt 4 ühikut puitu, 2 köit ja üks kirves. Vali kaardi all **Alusta ehitamist**. Mäng eraldab täpse koguse materjale ja hoiab ülejäägi ehituse ajal kõrvale. Kirves jääb pärast ehitamist seljakotti.
 2. Eemalda käsuga `DELETE` tabelist `seljakott` ainult puidu ja köie read. Kasuta veergu `ressurss_id`. Puidu ID on 1 ja köie ID 2. Liiga laia käsu korral saad varusid kaotamata uuesti proovida.
-3. Käivita eraldi `UPDATE`, mis seab tabelis `parv` rea `id = 1` veeru `merekolblik` väärtuseks 1. Ehituse ajal kontrollib mäng muudatusi andmebaasi koopias. Ainult nõutud muudatus kandub mängu üle.
+3. Käivita eraldi `UPDATE`, mis seab tabelis `parv` rea `id = 1` veeru `merekolblik` väärtuseks 1. Ehituse ajal kontrollib mäng muudatusi andmebaasi koopias. Ainult nõutud muudatus kandub mängu üle. Vaates „Parv on valmis!“ näed viimast SQL-käsku, kinnitust selle õnnestumise kohta ning edenemist **Ülesanded 10/10 · SQL-i võimalused 18/18**.
 4. Kogu vähemalt 2 kookospähklit, 2 mangot ja 2 ühikut joogivett. Vali rannas **Laadi reisivarud pardale**. Pardale lähevad kõik kaasas olevad kookospähklid, mangod ja kogu joogivesi. Nende kasutamiseks tuleb need esmalt tagasi kotti tõsta.
 5. Kontrolli pardal olevaid koguseid ja vali **Asu merele**. Ehitamine ega merele asumine ei kuluta energiat.
 
