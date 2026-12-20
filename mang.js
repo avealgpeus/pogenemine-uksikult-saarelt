@@ -389,10 +389,15 @@ function showTrip(id, cost, energy, rows) {
   }
 }
 
-function finish(won) {
+function finish(won, energy) {
+  ending.querySelector("#score").hidden = !won;
+  if (won) {
+    ending.querySelector("#tripCount").textContent = trips;
+    ending.querySelector("#finalEnergy").textContent = energy + "/20";
+  }
   ending.querySelector("h2").textContent = won ? "🏆 Pääsesid saarelt!" : "Retk lõppes";
   ending.querySelector("p").textContent = won
-    ? "Parv peab lainetele vastu. Toidu ja joogivee toel jõudsid mandrile. Retki kokku " + trips + "."
+    ? "Sinu ehitatud parv pidas lainetele vastu ning tänu kogutud reisivarudele jõudsid turvaliselt mandrile."
     : "Energiat ei jätku järgmiseks teekonnaks ja sul pole enam võimalik jõudu taastada. Proovi järgmisel korral jätta varu tagasiteeks.";
   ending.showModal();
 }
@@ -517,7 +522,7 @@ function showDock(id, energy, cost, ready) {
   });
   else {
     line("Pardal · "+food+" kookospähklit, "+mango+" mangot ja "+water+" ühikut vett");
-    action("Asu merele",()=>finish(true));
+    action("Asu merele",()=>finish(true, energy));
     action("Tõsta varud tagasi kotti",()=>{ db.run("UPDATE seljakott SET pardal=0"); refresh(); });
   }
 }

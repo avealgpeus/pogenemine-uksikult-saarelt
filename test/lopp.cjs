@@ -161,6 +161,9 @@ async function test(browser, eatMango) {
     check(document.body.scrollWidth<=390,"Mobiilivaate laius");
     click("#dock","Asu merele");
     check(el("#ending").open && el("#outcome").textContent.includes("Pääsesid"),"Võit");
+    check(!el("#score").hidden && el("#tripCount").textContent==="3" &&
+      el("#finalEnergy").textContent==="2/20","Võidu tulemused "+el("#score").innerText);
+    check(el("#ending").scrollWidth<=el("#ending").clientWidth,"Võiduakna laius");
     await restart();
     plan();
     collect("Mäenõlv",3,"(5,1)");
@@ -182,6 +185,7 @@ async function test(browser, eatMango) {
     click("#trip","Vrakk");
     check(el("figure .siin").textContent==="📍 Vrakk" && el("figure .visited").textContent==="✓ Mäenõlv","Korduskülastus");
     check(el("#ending").open && el("#outcome").textContent.includes("lõppes"),"Kaotus");
+    check(el("#score").hidden,"Kaotus ei näita võidutulemusi");
     await restart();
 
     plan();
