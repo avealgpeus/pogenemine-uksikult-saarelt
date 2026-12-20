@@ -320,8 +320,7 @@ function showTrip(id, cost, energy, rows) {
   if (!solved) return;
   if (!compared) {
     mission.innerHTML = `<h2>Võrdle kahe paiga varusid</h2>
-      <p>Puidukohad on leitud! <strong>Enne sihtkoha valimist tee veel üks SQL-päring.</strong>
-      Uuri, mida saad Palmisalust ja Mäenõlvalt kaasa võtta.</p>
+      <p><b>Puidukohad on leitud!</b> Sihtkoha valimisel arvesta ka teiste ressurssidega, mida saad sealt kaasa võtta. Enne teele asumist võrdle SQL-päringu abil Palmisalu ja Mäenõlva varusid ning retkeks kuluvat energiat.</p>
       <p>Kuva iga leiu kohta järjest paiga nimi, eseme nimi, kogus, ühe otsa energiakulu ja edasi-tagasi energiakulu.</p>
       <aside>Ühenda tabelid käsuga <code>INNER JOIN</code>.<br>
       <code>kohad.id = leiud.piirkond_id</code><br>

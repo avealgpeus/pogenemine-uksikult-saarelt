@@ -25,7 +25,8 @@ async function test(browser) {
   const energy = a.locator(".olek strong").first();
   const location = a.locator("figure [aria-current]");
   const compare = "SELECT k.nimi,r.nimi,l.kogus,k.energiakulu,2*k.energiakulu FROM kohad k JOIN leiud l ON k.id=l.piirkond_id JOIN ressursid r ON r.id=l.ressurss_id WHERE k.nimi IN ('Palmisalu','Mäenõlv') AND l.kogus>0 ORDER BY 1 DESC";
-  assert.match(await a.textContent("#mission"), /veel üks SQL-päring/);
+  assert.match(await a.innerText("#mission"), /Puidukohad on leitud! Sihtkoha valimisel arvesta ka teiste ressurssidega/);
+  assert.match(await a.innerText("#mission"), /võrdle SQL-päringu abil Palmisalu ja Mäenõlva varusid ning retkeks kuluvat energiat/);
   assert.equal(await choices.count(),0);
   await query(compare+" LIMIT 5");
   assert.equal(await choices.count(),0);
