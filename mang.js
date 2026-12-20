@@ -417,6 +417,14 @@ function showDock(id, energy, cost, ready) {
   const built = phase === "ready" && ready;
   const building = phase === "delete" || phase === "update";
   const beach = id === 1;
+  const departure = beach && built && supplies && completed.size === searches.length;
+  mission.closest(".too").classList.toggle("departure",departure);
+  if (departure) {
+    trip.replaceChildren();
+    mission.innerHTML = loaded===3
+      ? '<h2>Reisivarud on pardal!</h2><p>Sa oled valmis lahkuma. Vajuta põgenemisplaani all nuppu „Asu merele“.</p>'
+      : '<h2>Parv on valmis!</h2><p>Laadi reisivarud nüüd pardale. Vajuta põgenemisplaani all nuppu „Laadi reisivarud pardale“.</p>';
+  }
   const localFood = db.exec("SELECT 1 FROM leiud WHERE piirkond_id=? AND kogus>0 AND ressurss_id IN (3,4,7)",[id]).length;
   const canTravel = beach ? db.exec(`SELECT nimi FROM kohad WHERE id<>1 AND energiakulu<=?`,[energy])[0]?.values
     .some(([name])=>unlocked.has(name) || (!trips && name==="Palmisalu") ||
@@ -450,7 +458,7 @@ function showDock(id, energy, cost, ready) {
     amount("Puit",wood,4)+amount("Köis",rope,2)+amount("Kirves",Number(axe),1);
   dock.insertAdjacentHTML("beforeend",`<div class="supplies">
     <div><h3>Parve ehitus</h3>${construction}</div>
-    <div id="bag"><h3>Reisivarud</h3>
+    <div id="bag"><h3>${loaded===3 ? "✓ Reisivarud pardal" : supplies ? "✓ Reisivarud kogutud" : "Reisivarud"}</h3>
       ${amount("Kookospähkel",food,2,3)}
       ${amount("Mango",mango,2,7)}
       ${amount("Joogivesi",water,2,4)}

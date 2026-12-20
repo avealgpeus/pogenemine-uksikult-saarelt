@@ -1,3 +1,4 @@
+.too.departure #tasks, .too.departure #mission ~ * { display: none }
 * { box-sizing: border-box }
 body { margin: 0; color: #123f42; background: linear-gradient(155deg,#b9f1e7,#fdf5db); min-height: 100vh; font: 16px/1.45 "Segoe UI",sans-serif }
 header { background: #073f44; color: white; border-bottom: 4px solid #ffc954 }

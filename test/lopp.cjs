@@ -139,8 +139,10 @@ async function test(browser, eatMango) {
     sql("UPDATE parv SET merekolblik=1 WHERE id=1");
     check(sql("SELECT sum(kogus) FROM seljakott")==="7","Varude säilimine");
     check(sql("SELECT kogus FROM seljakott WHERE ressurss_id=5")==="1","Kirves säilib");
+    check(el("#mission").textContent.includes("Laadi reisivarud nüüd") && !el("#trip button") && el("#bag").textContent.includes("Reisivarud kogutud"),"Laadimise juhis");
     if (eatMango) {
       click("#bag","Söö +3");
+      check(!el("#bag").textContent.includes("Reisivarud kogutud") && !el(".departure"),"Puuduvad varud");
       check(el('#dock progress[aria-label="Mango 1/2 (puudu 1)"]'),"Üks mango puudu");
       check(!el("#dock > button"),"Ühe mangoga ei saa laadida ega väljuda");
       return;
@@ -149,7 +151,9 @@ async function test(browser, eatMango) {
     click("#dock","Laadi");
     check(el('#bag [data-resource="7"]').textContent.includes("Pardal"),"Mangod pardal");
     check(!el("#bag button"),"Pardal olevat toitu ei tohi süüa");
+    check(el("#mission").textContent.includes("Asu merele") && el("#bag").textContent.includes("Reisivarud pardal"),"Väljumise juhis");
     click("#dock","Tõsta");
+    check(el("#mission").textContent.includes("Laadi reisivarud nüüd"),"Uuesti laadimine");
     check(!el("#bag").textContent.includes("Pardal"),"Kõik varud on kotis");
     check(el("#bag button") && !el("#dock").textContent.includes("Asu merele"),"Varud kotis");
     check(el("#dock").textContent.includes("Mango 2/2 ✓"),"Mango kogus");
