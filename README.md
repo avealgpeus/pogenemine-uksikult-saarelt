@@ -45,7 +45,9 @@ Palmisalus käimine maksab edasi-tagasi 8 punkti. Randa jõudes jääb sul alles
 
 ## Uued retked
 
-Avakuval näed kõiki kuut ülesannet. Esmalt leia puidukohad ja võrdle varusid. Pärast esimest retke randa naastes on seis **2/6** ja saad valida nelja rannaülesande vahel. Lahenda need endale sobivas järjekorras. Linnuke tähistab lahendatud ülesannet. Korduv päring loendurit ei suurenda. Leitud paigad jäävad avatuks ka pärast varude lõppemist. Uuesti alustades on seis **0/6**.
+Mängus on kümme järjestikust ülesannet. Leia puidukohad, võrdle varusid, uuri kohapealseid leide ja lisa vähemalt üks ese seljakotti. Pärast seda on seis **4/10**. Rannas lahenda neli järgmist ülesannet alltoodud järjekorras. Tehtud otsinguid saad korrata. Retkede sihtkohad ja kogused valid ise.
+
+Õige tulemus läheb arvesse ka teistsuguse päringu korral. SQL-i loendur jälgib eraldi edukates päringutes kasutatud võtteid. Kui sul on enne ehitamist mõni päringuvõte puudu, näed selle kohta näidet. Harjuta seda SQL-i väljal. Kaks viimast sammu on ehitamine ja parve kontroll. Uue mängu algul on seis **0/10** ja **0/18**.
 
 - **Materjalid** – otsi puuduvat puitu või köit. Kuva paik, kogus ja ühe otsa energiakulu kasvava kulu järgi. Kui puudu on mõlemad, lisa paiga järel eseme nimi. Kui materjalid on koos või kasutatud, kontrolli tabelist `vajadused` ehituskoguseid.
 - **Kirves** – leia väikseima energiakuluga paik, kus on kirves, ja võta see käsuga `INSERT` kaasa. Kui kirves on juba seljakotis, kuva selle nimi ja kogus seljakotist. Ühest kirvest piisab.
@@ -68,10 +70,10 @@ Tulemuses on kõik kuus eset. Puuduva varu nupuga saad võrrelda sihtkohti. Ehit
 
 ## Parve ehitamine ja mängu lõpp
 
-1. Too randa vähemalt 4 ühikut puitu, 2 köit ja üks kirves. Vali kaardi all **Alusta ehitamist**. Mäng eraldab täpse koguse materjale ja hoiab ülejäägi ehituse ajal kõrvale. Kirves jääb pärast ehitamist seljakotti.
+1. Lahenda esimesed kaheksa ülesannet ja harjuta puuduvaid SQL-võtteid. Too randa vähemalt 4 ühikut puitu, 2 köit ja üks kirves. Vali kaardi all **Alusta ehitamist**. Mäng eraldab täpse koguse materjale ja hoiab ülejäägi ehituse ajal kõrvale. Kirves jääb pärast ehitamist seljakotti.
 2. Eemalda käsuga `DELETE` tabelist `seljakott` ainult puidu ja köie read. Kasuta veergu `ressurss_id`. Puidu ID on 1 ja köie ID 2. Liiga laia käsu korral saad varusid kaotamata uuesti proovida.
 3. Käivita eraldi `UPDATE`, mis seab tabelis `parv` rea `id = 1` veeru `merekolblik` väärtuseks 1. Ehituse ajal kontrollib mäng muudatusi andmebaasi koopias. Ainult nõutud muudatus kandub mängu üle.
-4. Lõpeta kõik neli rannaotsingut. Linnuke näitab, millised on tehtud. Kogu vähemalt 2 kookospähklit, 2 mangot ja 2 ühikut joogivett. Vali rannas **Laadi reisivarud pardale**. Pardale lähevad kõik kaasas olevad kookospähklid, mangod ja kogu joogivesi. Nende kasutamiseks tuleb need esmalt tagasi kotti tõsta.
+4. Kogu vähemalt 2 kookospähklit, 2 mangot ja 2 ühikut joogivett. Vali rannas **Laadi reisivarud pardale**. Pardale lähevad kõik kaasas olevad kookospähklid, mangod ja kogu joogivesi. Nende kasutamiseks tuleb need esmalt tagasi kotti tõsta.
 5. Kontrolli pardal olevaid koguseid ja vali **Asu merele**. Ehitamine ega merele asumine ei kuluta energiat.
 
 - **Võidad**, kui parv on valmis, nõutud kogus toitu ja joogivett on pardal ning valid **Asu merele**.

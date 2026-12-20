@@ -26,14 +26,14 @@ async function test(browser, eatMango) {
     const first="SELECT nimi,energiakulu FROM piirkonnad WHERE puit>=2 ORDER BY energiakulu";
     const join=" FROM kohad k JOIN leiud l ON k.id=l.piirkond_id JOIN ressursid r ON r.id=l.ressurss_id WHERE l.kogus>0 AND ";
     function plan() {
-      check(el("#progress").textContent.endsWith("0/6") && !el("#searches button"),"Algseis 0/6");
+      check(el("#progress").textContent.includes("0/10") && !el("#searches button"),"Algseis");
       check(el("#tasks [aria-current]").textContent.includes("Kust leida"),"Puiduotsing aktiivne");
-      check(el("#tasks").textContent.split("🔒").length===6,"Viis lukku");
+      check(el("#tasks").textContent.split("🔒").length===10,"Üheksa lukku");
       sql(first);
-      check(el("#progress").textContent.endsWith("1/6") && el("#tasks [aria-current]").textContent.includes("võrdlus"),"Võrdlus aktiivne");
+      check(el("#progress").textContent.includes("1/10") && el("#tasks [aria-current]").textContent.includes("võrdlus"),"Võrdlus aktiivne");
       check(!el("#trip button"),"Enne võrdlust ei saa teele asuda");
       sql("SELECT k.nimi,r.nimi,l.kogus,k.energiakulu,k.energiakulu*2"+join+"k.id IN (2,3)");
-      check(el("#progress").textContent.endsWith("2/6") && !el("#searches button"),"Retk veel tegemata");
+      check(el("#progress").textContent.includes("2/10") && !el("#searches button"),"Retk veel tegemata");
       check(!el("figure .visited"),"Päring ei ole külastus");
     }
     const materials="SELECT DISTINCT k.nimi,r.nimi,l.kogus,k.energiakulu"+join+"(r.nimi='Puit' OR r.nimi='Köis') ORDER BY 4";
@@ -62,7 +62,7 @@ async function test(browser, eatMango) {
     async function restart() {
       click("#ending","Alusta");
       await new Promise(resolve=>setTimeout(resolve,10));
-      check(!el("#ending").open && !el("#bag button") && !el("#trip button"),"Algseis");
+      check(el("#progress").textContent.endsWith("SQL 0/18") && !el("#ending").open && !el("#bag button") && !el("#trip button"),"Algseis");
       check(sql("SELECT energia,piirkond_id,merekolblik FROM mangija CROSS JOIN parv")==="20,1,0","Lähtestamine");
     }
     if (eatMango) {
@@ -101,8 +101,8 @@ async function test(browser, eatMango) {
     plan();
     collect("Palmisalu",2,"(1,3),(3,2),(7,2)");
     check(el("figure .visited").textContent==="✓ Palmisalu","Külastatud Palmisalu");
-    const progress=n=>check(el("#progress").textContent.endsWith((n+2)+"/6") &&
-      document.querySelectorAll("#tasks .done").length===n+2,"Edenemine "+n);
+    const progress=n=>check(el("#progress").textContent.includes((n+4)+"/10") &&
+      document.querySelectorAll("#tasks .done").length===n+4,"Edenemine "+n);
     progress(0);
     check(!el("#dock > button"),"Materjale napib");
     sql(materials);
@@ -159,6 +159,7 @@ async function test(browser, eatMango) {
     check(el("#dock").textContent.includes("Mango 2/2 ✓"),"Mango kogus");
     click("#dock","Laadi");
     check(document.body.scrollWidth<=390,"Mobiilivaate laius");
+    check(el("#progress").textContent.includes("10/10 · SQL 18/18"),"Kõik võtted "+el("#progress").textContent);
     click("#dock","Asu merele");
     check(el("#ending").open && el("#outcome").textContent.includes("Pääsesid"),"Võit");
     check(!el("#score").hidden && el("#tripCount").textContent==="3" &&
@@ -167,16 +168,18 @@ async function test(browser, eatMango) {
     await restart();
     plan();
     collect("Mäenõlv",3,"(5,1)");
+    check(el("#searches button").textContent.includes("Materjalid") && document.querySelectorAll("#searches button").length===1,"Kirves lukus");
+    sql(materials);
     click("#searches","Kirve kontroll");
     check(el("#searches").textContent.includes("Kirves olemas"),"Kirves olemas");
     check(el("#mission p").textContent.includes("seljakotist"),"Kirves kaasas");
-    progress(0);
+    progress(1);
     const axeQuery="SELECT r.nimi,s.kogus FROM seljakott s JOIN ressursid r ON r.id=s.ressurss_id WHERE r.nimi LIKE 'Kir%' LIMIT 1";
     sql(axeQuery);
-    progress(1);
+    progress(2);
     check(!el("#trip").textContent.includes("INSERT"),"Teist kirvest ei nõuta");
     sql(axeQuery);
-    progress(1);
+    progress(2);
     click("#searches","Materjalid");
     sql(materials);
     click("#trip","Vrakk");
@@ -216,9 +219,12 @@ async function test(browser, eatMango) {
 
     for (const [action,item] of [["Söö +3","mangosid"],["Söö +4","kookospähkleid"],["Joo +2","joogivett"]]) {
       plan();
-      click("#trip","Palmisalu");
-      click("#trip","Tagasi");
-      sql("UPDATE mangija SET piirkond_id=2; INSERT INTO seljakott VALUES(3,2,0),(7,2,0); UPDATE mangija SET piirkond_id=5; INSERT INTO seljakott VALUES(4,2,0); UPDATE mangija SET piirkond_id=1");
+    collect("Palmisalu",2,"(3,2),(7,2)");
+    sql(materials);
+    click("#searches","Kirve kontroll");
+    sql("SELECT k.nimi,r.nimi,k.energiakulu"+join+"r.nimi LIKE 'Kir%' ORDER BY 3 LIMIT 1");
+
+    sql("UPDATE mangija SET piirkond_id=5; INSERT INTO seljakott VALUES(4,2,0); UPDATE mangija SET piirkond_id=1");
       click("#searches","Reisivarud");
       click("#bag",action);
       check(el("#searches").textContent.includes("Leia "+item),item);
@@ -226,8 +232,8 @@ async function test(browser, eatMango) {
     }
     // Eraldi piirjuhtum: ülejääk ja null energia rannas.
     plan();
-    click("#trip","Palmisalu");
-    click("#trip","Tagasi");
+    collect("Palmisalu",2,"(7,1)");
+    sql("DELETE FROM seljakott WHERE ressurss_id=7");
     sql(`UPDATE mangija SET piirkond_id=3; INSERT INTO seljakott VALUES(1,5,0);
          UPDATE mangija SET piirkond_id=6; INSERT INTO seljakott VALUES(2,3,0);
          UPDATE mangija SET piirkond_id=2; INSERT INTO seljakott VALUES(3,2,0);
@@ -236,6 +242,18 @@ async function test(browser, eatMango) {
     check(!el("#ending").open,"Enneaegne kaotus");
     check(!el("#dock > button") && el("#dock").textContent.includes("too kirves"),"Ilma kirveta ehitus");
     sql("UPDATE mangija SET piirkond_id=6; INSERT INTO seljakott VALUES(5,1,0); UPDATE mangija SET piirkond_id=1");
+    check(!el("#dock > button"),"Enneaegne ehitus");
+    sql("SELECT r.nimi,v.kogus FROM vajadused v JOIN ressursid r ON r.id=v.ressurss_id WHERE v.otstarve='ehitus'");
+    click("#searches","Kirve kontroll");
+    sql(axeQuery);
+    click("#searches","Reisivarud");
+    sql("SELECT k.nimi,l.kogus,k.energiakulu"+join+"r.nimi='Mango' ORDER BY 3");
+    click("#searches","Varude kokkuvõte");
+    sql("SELECT nimi,SUM(kotis),COUNT(*) FROM pakkimine GROUP BY nimi");
+    sql("SELECT 'DISTINCT' /* OR */");
+    sql("SELECT DISTINCT x FROM abc",true);
+    check(!el("#dock > button") && el("#unlockHint").innerText.includes("DISTINCT"),"Puuduvad võtted");
+    sql("SELECT DISTINCT nimi FROM piirkonnad WHERE id=2 OR id=3");
     click("#dock","Alusta ehitamist");
     sql("DELETE FROM seljakott WHERE ressurss_id<3");
     sql("UPDATE parv SET merekolblik=1 WHERE id IN (1)");

@@ -26,6 +26,31 @@ const unlocked = new Set();
 const completed = new Set();
 let search = 0;
 let trips = 0;
+let collected = false;
+const practised = new Set();
+const skills = ["SELECT","FROM","DISTINCT","WHERE","võrdlus","AND","OR","IN","LIKE","ORDER BY","LIMIT","INNER JOIN","COUNT","SUM","GROUP BY","INSERT","DELETE","UPDATE"];
+const missingSkills = () => skills.slice(0,15).filter(s=>!practised.has(s));
+
+// Loenda vaid käivitatud päringu SQL-i sõnu, mitte kommentaare, väärtusi ega nimesid.
+function sqlWords(statement) {
+  return statement.replace(/--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:''|[^'])*'|"(?:""|[^"])*"|\x60[^\x60]*\x60|\[[^\]]*\]/g,
+    token=>token.startsWith("'") && /[%_]/.test(token) ? " ?pattern " :
+      token.startsWith("--") || token.startsWith("/*") ? " " : " ? ")
+    .toUpperCase().replace(/\s+/g," ").trim();
+}
+function readSkills(sql) {
+  if (!/^(SELECT|WITH)\b/.test(sql)) return [];
+  return skills.slice(0,15).filter(key=>{
+    switch (key) {
+      case "võrdlus": return /[=<>]/.test(sql);
+      case "INNER JOIN": return /\bJOIN\b[^;]*\bON\b/.test(sql.replace(/\b(?:LEFT|RIGHT|FULL|CROSS)(?: OUTER)? JOIN\b/g," "));
+      case "LIKE": return /\bLIKE\s*\(?\s*\?PATTERN/.test(sql);
+      case "IN": return /\bIN\s*\(/.test(sql);
+      case "SUM": case "COUNT": return new RegExp("\\b"+key+"\\s*\\(").test(sql);
+      default: return new RegExp("\\b"+key+"\\b").test(sql);
+    }
+  });
+}
 
 const sources = ` FROM kohad k JOIN leiud l ON k.id=l.piirkond_id
   JOIN ressursid r ON r.id=l.ressurss_id WHERE l.kogus>0 AND `;
@@ -147,8 +172,8 @@ function showSearch(energy, rows) {
     completed.add(search);
     if (!checkBag && !current.review) for (const [name] of expected) unlocked.add(name);
   }
-  mission.innerHTML = `<h2>Planeeri järgmine retk</h2>
-    <div>Rannaülesandeid võid lahendada endale sobivas järjekorras ja retkede vahel jätkata.</div>
+  mission.innerHTML = `<h2>${current.title}</h2>
+    <div>Vali ülesanded numbrite järjekorras. Tehtud otsinguid saad korrata.</div>
     <p></p>
     <aside>Kasuta ainult leide, mille <code>leiud.kogus &gt; 0</code>.
     <br><code>kohad.id = leiud.piirkond_id</code>
@@ -191,40 +216,54 @@ function showSearch(energy, rows) {
 function showTasks(id) {
   const opening = document.querySelector("#opening");
   const later = document.querySelector("#searches");
-  const selectable = trips>0 && id===1 && phase!=="delete" && phase!=="update";
-  const axe = hasAxe();
-  const count = Number(solved)+Number(compared)+completed.size;
-  document.querySelector("#progress").textContent = "Ülesannete edenemine "+count+"/"+(2+searches.length);
-  document.querySelector("#unlockHint").textContent = !trips
-    ? "Neli rannaülesannet avanevad pärast esimest retke." : "";
+  const beach = id===1 && phase==="collect";
+  const count = !solved ? 0 : !compared ? 1 : !surveyed.size ? 2 : !collected ? 3 :
+    4 + completed.size + (phase==="ready" ? 2 : phase==="update" ? 1 : 0);
+  const missing = missingSkills();
+  document.querySelector("#progress").textContent = "Ülesanded "+count+"/10 · SQL "+practised.size+"/18";
+  const hint = document.querySelector("#unlockHint");
+  hint.textContent = count===8 && missing.length
+    ? "Enne ehitamist harjuta veel: "+missing.join(", ")+". Käivita vabalt valitud SELECT-päring. Vajadusel vaata allolevaid näiteid."
+    : count===8 && beach ? "Kui materjalid ja kirves on olemas, vali põgenemisplaanist „Alusta ehitamist“."
+    : count>=4 && count<8 ? (beach ? "Vali järgmine avatud ülesanne." : "Jätka ülesannetega rannas.") : "";
+  if (count===8 && missing.length) {
+    const examples = [
+      ["SELECT DISTINCT nimi FROM piirkonnad WHERE puit >= 2 ORDER BY nimi;",["SELECT","DISTINCT","FROM","WHERE","võrdlus","ORDER BY"]],
+      ["SELECT nimi FROM piirkonnad WHERE (nimi LIKE 'P%' OR nimi LIKE 'M%') AND id IN (2,3) LIMIT 2;",["LIKE","AND","OR","IN","LIMIT"]],
+      ["SELECT r.nimi, COUNT(*), SUM(l.kogus) FROM leiud l INNER JOIN ressursid r ON r.id=l.ressurss_id GROUP BY r.nimi;",["COUNT","SUM","INNER JOIN","GROUP BY"]]
+    ];
+    for (const [example,keys] of examples) if (keys.some(key=>missing.includes(key))) {
+      const code=document.createElement("code");
+      code.style.display="block";
+      code.textContent=example;
+      hint.append(code);
+    }
+  }
   opening.replaceChildren();
   later.replaceChildren();
-  function entry(parent,title,done,active,locked,choice) {
-    const item = document.createElement(choice ? "button" : "div");
-    const label = document.createElement("span");
-    label.textContent = (done ? "✓ " : locked ? "🔒 " : "") + title;
+  const names=["Kust leida puitu?","Varude võrdlus","Uuri kohalikke varusid","Kogu varusid",
+    "Materjalid","Kirve kontroll","Reisivarud","Varude kokkuvõte","Ehita parv","Kontrolli parve"];
+  names.forEach((name,n)=>{
+    const i=n-4;
+    const locked=n>count || (n===8 && missing.length>0) || (n===4 && !trips);
+    const selectable=beach && collected && i>=0 && i<4 && !locked;
+    const item=document.createElement(selectable ? "button":"div");
+    const label=document.createElement("span");
+    label.textContent=(n<count?"✓ ":locked?"🔒 ":"")+(n+1)+". "+name;
     item.append(label);
-    if (active) item.setAttribute("aria-current","step");
-    if (done) item.className = "done";
-    parent.append(item);
-    return item;
-  }
-  entry(opening,"Kust leida puitu?",solved,!solved,false);
-  entry(opening,"Varude võrdlus",compared,solved && !compared,!solved);
-  searches.forEach(({title,goal},i)=>{
-    const isAxe = title==="Kirves";
-    const name = isAxe ? "Kirve kontroll" : title;
-    const item = entry(later,name,completed.has(i),selectable && search===i,!trips,selectable);
+    (n<4?opening:later).append(item);
+    if (n<count) item.className="done";
+    if (n===count && !locked) item.setAttribute("aria-current","step");
     if (!selectable) return;
-    const detail = document.createElement("span");
-    detail.textContent = isAxe && axe ? "Kirves olemas" : goal;
+    const detail=document.createElement("span");
+    detail.textContent=i===1 && hasAxe() ? "Kirves olemas" : searches[i].goal;
     item.append(detail);
     item.setAttribute("aria-pressed",i===search);
-    item.onclick = ()=>{
-      search = i;
-      results.textContent = empty;
-      error.textContent = "";
-      message.textContent = "Valitud otsing – " + name;
+    item.onclick=()=>{
+      search=i;
+      results.textContent=empty;
+      error.textContent="";
+      message.textContent="Valitud otsing – "+name;
       refresh();
     };
   });
@@ -318,7 +357,7 @@ function showTrip(id, cost, energy, rows) {
     } else {
       const match = rows?.length === local.length && local.every(([name,n]) =>
         rows.some(row => row.length === 2 && row[0] === name && row[1] === n));
-      if (match) surveyed.add(id);
+      if (match && compared) surveyed.add(id);
       if (surveyed.has(id)) {
         const enough = !needsLocalStock(id);
         mission.innerHTML = enough ? `<h2>Kõik vajalik on siit kaasas</h2>
@@ -340,7 +379,7 @@ function showTrip(id, cost, energy, rows) {
     route(id, 1, cost, energy, "Tagasi randa");
     return;
   }
-  if (trips) return showSearch(energy, rows);
+  if (collected && trips) return showSearch(energy, rows);
   mission.innerHTML = initialMission;
   const expected = db.exec("SELECT nimi, energiakulu, id, puit FROM piirkonnad WHERE puit>=2 AND id<>1 ORDER BY energiakulu")[0]?.values ?? [];
   if (!expected.length) {
@@ -380,7 +419,7 @@ function showTrip(id, cost, energy, rows) {
   }
   mission.innerHTML = initialMission;
   mission.querySelector("h2").textContent = "Vali retke sihtkoht";
-  mission.querySelector("p").textContent = "Mõlemad päringud õnnestusid! Vali varude ja edasi-tagasi energiakulu põhjal oma esimene sihtkoht.";
+  mission.querySelector("p").textContent = trips ? "Enne rannaülesandeid uuri kohapealseid leide ja lisa vähemalt üks ese seljakotti." : "Mõlemad päringud õnnestusid! Vali varude ja edasi-tagasi energiakulu põhjal oma esimene sihtkoht.";
   mission.querySelector("aside").remove();
   trip.textContent = "Vajuta sihtkohale, et teele asuda. Hind on ühe otsa eest.";
   for (const [name, price, destination, wood] of expected) {
@@ -508,6 +547,8 @@ function showDock(id, energy, cost, ready) {
   } else if (!built) {
     if (!materials) line("Kogu puuduvad materjalid.");
     else if (!axe) line("Enne ehitamist too kirves randa. Kasuta otsingut „Kirves“.");
+    else if (completed.size<4) line("Enne ehitamist lõpeta rannaülesanded.");
+    else if (missingSkills().length) line("Vaata ülesannete alt, milliseid SQL-i võimalusi on veel vaja harjutada.");
     else action("Alusta ehitamist",()=>{
       phase="delete";
       editor.value=error.textContent="";
@@ -624,11 +665,26 @@ function execute() {
   error.textContent = "";
   results.replaceChildren();
   message.textContent = "Kirjuta SQL-päring.";
+  const used = new Set();
+  const previousPhase=phase;
+  const practising=completed.size===4 && missingSkills().length>0 && phase==="collect";
+  const bagSize=()=>db.exec("SELECT COALESCE(SUM(kogus),0) FROM seljakott")[0].values[0][0];
   try {
     if (phase==="delete" || phase==="update") attempt=buildingAttempt();
     for (const stmt of (attempt?.copy ?? db).iterateStatements(editor.value)) {
       try {
+        const statement=sqlWords(stmt.getSQL());
+        const insert=/^(?:WITH\b.*? )?INSERT\b/.test(statement) && !collected;
+        const place=insert && db.exec("SELECT piirkond_id FROM mangija")[0].values[0][0];
+        if (insert && !surveyed.has(place) && /\bINTO (?:MAIN\.)?SELJAKOTT\b/.test(statement))
+          throw new Error("Uuri esmalt kohalikke varusid ja seejärel lisa esemed seljakotti.");
+        const before=insert && bagSize();
         let more = stmt.step();
+        if (insert && surveyed.has(place) && bagSize()>before) {
+          collected=true;
+          practised.add("INSERT");
+        }
+        for (const skill of readSkills(statement)) used.add(skill);
         const columns = stmt.getColumnNames();
         if (!columns.length) {
           message.textContent = "Käsk täidetud.";
@@ -656,13 +712,17 @@ function execute() {
       }
     }
     attempt?.validate(Boolean(rows));
+    if (previousPhase==="delete" && phase==="update") practised.add("DELETE");
+    if (previousPhase==="update" && phase==="ready") practised.add("UPDATE");
+    for (const skill of used) practised.add(skill);
   } catch (e) {
     message.textContent = "Paranda päringut ja proovi uuesti.";
     error.textContent = e.message;
   } finally {
     attempt?.copy.close();
   }
-  refresh(error.textContent ? undefined : rows);
+  const exercise=practising && db.exec("SELECT piirkond_id FROM mangija")[0]?.values[0][0]===1;
+  refresh(error.textContent || exercise ? undefined : rows);
 }
 
 async function start() {
@@ -693,6 +753,8 @@ async function start() {
     unlocked.clear();
     completed.clear();
     trips = search = 0;
+    collected=false;
+    practised.clear();
     editor.value = error.textContent = "";
     results.textContent = empty;
     message.textContent = "Valmis · Ctrl + Enter";
