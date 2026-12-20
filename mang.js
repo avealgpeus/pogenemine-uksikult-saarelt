@@ -485,7 +485,12 @@ function showDock(id, energy, cost, ready) {
       control.className = "gain";
       control.textContent = onBoard ? "Pardal" : "+"+gain+" ⚡";
     }
-    dock.querySelector(`#bag [data-resource="${key}"] > div`).append(control);
+    const supply = dock.querySelector(`#bag [data-resource="${key}"]`);
+    const use = {3:"Ühe kookospähkli söömine",7:"Ühe mango söömine",4:"Ühe ühiku vee joomine"};
+    const benefit = use[key]+" annab "+gain+" energiapunkti. Energia ülempiir on 20.";
+    supply.title += ". " + benefit;
+    supply.querySelector("progress").setAttribute("aria-description",benefit);
+    supply.querySelector("div").append(control);
   });
   if (!beach) return line("Parve saad ehitada rannas.");
   if (building) {
