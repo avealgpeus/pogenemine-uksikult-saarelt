@@ -47,7 +47,7 @@ Palmisalus käimine maksab edasi-tagasi 8 punkti. Randa jõudes jääb sul alles
 
 Avakuval näed kõiki kuut ülesannet. Esmalt leia puidukohad ja võrdle varusid. Pärast esimest retke randa naastes on seis **2/6** ja saad valida nelja rannaülesande vahel. Lahenda need endale sobivas järjekorras. Linnuke tähistab lahendatud ülesannet. Korduv päring loendurit ei suurenda. Leitud paigad jäävad avatuks ka pärast varude lõppemist. Uuesti alustades on seis **0/6**.
 
-- **Materjalid** – leia kordusteta paigad, kus leidub veel puitu või köit. Vrakk pakub mõlemat. Koopast saab köit.
+- **Materjalid** – otsi ainult puuduvaid ehitusmaterjale. Kui mõlemat napib, otsi puitu või köit pakkuvaid paiku. Kui mõlemad on koos või juba kasutatud, kontrolli tabelist `vajadused` ehituseks vajalikke koguseid.
 - **Kirves** – leia väikseima energiakuluga paik, kus on kirves, ja võta see käsuga `INSERT` kaasa. Kui kirves on juba seljakotis, kuva selle nimi ja kogus seljakotist. Ühest kirvest piisab.
 - **Reisivarud** – võrdle joogivee, mangode ja kookospähklite allesolevaid koguseid eri paikades. Allikal saad vett juua või selle randa viia.
 - **Varude kokkuvõte** – arvuta, milliseid varusid saarel veel leidub. Vali puuduva eseme järgi järgmine sihtkoht.
@@ -85,7 +85,8 @@ Numbrid vastavad kooliülesande loetelule. Tabel kirjeldab mängija enda kirjuta
 | Puidukohtade otsing | Valib vaatest `piirkonnad` nime ja energiakulu, seab puidu alampiiriks 2 ning sordib odavaimast alates | `SELECT` (1), `FROM` (2), `WHERE` (4), `>=` (5), `ORDER BY` (10) |
 | Kohalikud leiud | Ühendab leiud ressurssidega ning valib praeguse paiga positiivse kogusega read | `AND` (6), `INNER JOIN … ON` (12) |
 | Seljakott | Lisab leitud eseme ID ja koguse tabelisse `seljakott` | `INSERT` (16) |
-| Materjalid | Leiab puidu või köiega paigad, kuvades iga paiga ühe korra | `DISTINCT` (3), `OR` (7) |
+| Varude võrdlus | Valib Palmisalu või Mäenõlva leiud | `OR` (7) |
+| Materjalid | Leiab puuduvat materjali pakkuvad paigad, kuvades iga paiga ühe korra | `DISTINCT` (3) |
 | Kirves | Otsib mustriga `'%kirves'`, sordib energiakulu järgi ja jätab alles esimese rea | `LIKE` (9), `ORDER BY` (10), `LIMIT` (11) |
 | Reisivarud | Valib nimekirja järgi joogivee, mangod ja kookospähklid | `IN` (8) |
 | Varude kokkuvõte | Rühmitab leiud ressursi järgi, loendab leiukohad ja liidab kogused | `GROUP BY` (15), `COUNT` (13), `SUM` (14) |

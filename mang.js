@@ -40,15 +40,35 @@ const summary = {
         LEFT JOIN seljakott s ON s.ressurss_id=r.id
         GROUP BY r.id ORDER BY r.id`
 };
+function materialSearch() {
+  const missing = phase === "collect" ? db.exec(`SELECT v.ressurss_id
+    FROM vajadused v LEFT JOIN seljakott s USING(ressurss_id)
+    WHERE v.otstarve='ehitus' AND COALESCE(s.kogus,0)<v.kogus`)[0]?.values ?? [] : [];
+  const title = "Materjalid";
+  if (!missing.length) return {
+    title, goal: "Kontrolli ehituskoguseid",
+    task: "Materjalid on olemas või juba kasutatud. Kontrolli, kui palju puitu ja köit parve ehitamiseks vaja on. Kuva materjali nimi ja vajalik kogus.",
+    hint: "Ühenda vajadused.ressurss_id ja ressursid.id. Vali ressursid.nimi ja vajadused.kogus, kui vajadused.otstarve = 'ehitus'.",
+    sql: "SELECT r.nimi,v.kogus FROM vajadused v JOIN ressursid r ON r.id=v.ressurss_id WHERE v.otstarve='ehitus'",
+    review: true
+  };
+  const both = missing.length===2;
+  const wood = missing[0][0]===1;
+  const what = both ? "puitu või köit" : wood ? "puitu" : "köit";
+  const item = wood ? "Puit" : "Köis";
+  return {
+    title, goal: "Leia "+what,
+    task: "Leia nende paikade nimed, kus leidub veel "+what+". Kuva iga paik üks kord käsuga DISTINCT." +
+      (both ? " Ühenda tingimused sõnaga OR ja pane need sulgudesse." : ""),
+    names: both ? "Puit ja Köis" : item,
+    sql: "SELECT DISTINCT k.nimi" + sources + (both ? "(r.nimi='Puit' OR r.nimi='Köis')" : "r.nimi='"+item+"'")
+  };
+}
 const searches = [
-  {
-    title: "Materjalid",
-    goal: "Leia puitu ja köit",
-    task: "Leia puitu või köit pakkuvate paikade nimed kordusteta. Kasuta DISTINCT ja OR. Pane OR-tingimused sulgudesse.",
-    sql: "SELECT DISTINCT k.nimi" + sources + "(r.nimi='Puit' OR r.nimi='Köis')"
-  },
+  { title: "Materjalid" },
   {
     title: "Kirves",
+    names: "Kirves",
     goal: "Leia kirves",
     task: "Leia väikseima energiakuluga paik, kus on veel mõni kirves. Näita paiga nime, eseme nime ja energiakulu. Kasuta LIKE mustrit '%kirves', ORDER BY ja LIMIT.",
     sql: "SELECT k.nimi,r.nimi,k.energiakulu" + sources +
@@ -123,6 +143,7 @@ function showSummary(stock, rows, energy) {
 }
 
 function showSearch(energy, rows) {
+  searches[0] = materialSearch();
   const current = searches[search];
   const axeInBag = hasAxe();
   const checkBag = current.title === "Kirves" && axeInBag;
@@ -135,7 +156,7 @@ function showSearch(energy, rows) {
   const match = current !== summary && rows && key(rows) === key(expected);
   if (match) {
     completed.add(search);
-    if (!checkBag) for (const [name] of expected) unlocked.add(name);
+    if (!checkBag && !current.review) for (const [name] of expected) unlocked.add(name);
   }
   mission.innerHTML = `<h2>Planeeri järgmine retk</h2>
     <div>Rannaülesandeid võid lahendada endale sobivas järjekorras ja retkede vahel jätkata.</div>
@@ -145,7 +166,8 @@ function showSearch(energy, rows) {
     <br><code>ressursid.id = leiud.ressurss_id</code>
     <br>Paik <code>kohad.nimi</code>, hind <code>kohad.energiakulu</code>,
     ese <code>ressursid.nimi</code>.
-    <br>Varude nimed on Puit, Köis, Joogivesi, Mango ja Kookospähkel.</aside>`;
+    <br>Otsitavad varud · ${current.names ?? "Joogivesi, Mango ja Kookospähkel"}</aside>`;
+  if (current.hint) mission.querySelector("aside").textContent = current.hint;
   const task = mission.querySelector("p");
   task.textContent = current.task;
   if (current.title === "Kirves") {
@@ -158,7 +180,8 @@ function showSearch(energy, rows) {
   if (current === summary) showSummary(expected, rows, energy);
   if (current === summary) return;
   if (match) {
-    trip.textContent = checkBag ? "Kontroll õnnestus! Ühest kirvest piisab." :
+    trip.textContent = current.review ? "Ehituskogused on kontrollitud." :
+      checkBag ? "Kontroll õnnestus! Ühest kirvest piisab." :
       "Otsing õnnestus! Uusi sihtkohti – " + (unlocked.size - before) + ".";
     if (current.title==="Kirves" && !axeInBag && phase==="collect" && expected.length) {
       trip.textContent += " Vali sihtkohaks " + expected[0][0] + " ja uuri kohapeal, mida seal leidub.";
@@ -333,7 +356,7 @@ function showTrip(id, cost, energy, rows) {
       <aside>Ühenda tabelid käsuga <code>INNER JOIN</code>.<br>
       <code>kohad.id = leiud.piirkond_id</code><br>
       <code>ressursid.id = leiud.ressurss_id</code><br>
-      Vali <code>kohad.nimi IN ('Palmisalu', 'Mäenõlv')</code> ja <code>leiud.kogus &gt; 0</code>.
+      Vali <code>(kohad.nimi = 'Palmisalu' OR kohad.nimi = 'Mäenõlv')</code> ja <code>leiud.kogus &gt; 0</code>.
       Tagasitee maksab sama palju kui minek, seega korruta <code>kohad.energiakulu</code> kahega.</aside>`;
     if (rows) {
       const stock = db.exec("SELECT k.nimi,r.nimi,l.kogus,k.energiakulu,k.energiakulu*2" +

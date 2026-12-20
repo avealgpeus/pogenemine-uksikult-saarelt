@@ -157,6 +157,27 @@ async function test(browser, eatMango) {
     check(el("#ending").open && el("#outcome").textContent.includes("lõppes"),"Kaotus");
     await restart();
 
+    plan();
+    collect("Mäenõlv",3,"(1,5),(5,1),(7,3)");
+    check(el("#searches").textContent.includes("Leia köit") && !/puit/i.test(el("#mission").textContent),"Ainult köis");
+    const ropeOnly="SELECT DISTINCT k.nimi"+join+"r.nimi='Köis'";
+    sql(materials);
+    progress(0);
+    sql(ropeOnly);
+    progress(1);
+    sql(ropeOnly);
+    progress(1);
+    sql("UPDATE mangija SET piirkond_id=4; INSERT INTO seljakott VALUES(2,2,0); UPDATE mangija SET piirkond_id=1");
+    check(el("#mission p").textContent.includes("Kontrolli"),"Materjalid koos");
+    sql("SELECT r.nimi,v.kogus FROM vajadused v JOIN ressursid r ON r.id=v.ressurss_id WHERE v.otstarve='ehitus'");
+    check(el("#trip").textContent.includes("kontrollitud"),"Ehituskoguste kontroll");
+    sql("DELETE FROM seljakott WHERE ressurss_id=1");
+    check(el("#searches").textContent.includes("Leia puitu") && !/köi/i.test(el("#mission").textContent),"Ainult puit");
+    sql("SELECT DISTINCT k.nimi"+join+"r.nimi='Puit'");
+    check(el("#trip").textContent.includes("õnnestus"),"Puidu otsing");
+    el("#reset").click();
+    await new Promise(resolve=>setTimeout(resolve,10));
+
     // Eraldi piirjuhtum: ülejääk ja null energia rannas.
     plan();
     click("#trip","Palmisalu");
