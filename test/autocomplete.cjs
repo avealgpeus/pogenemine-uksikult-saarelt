@@ -10,6 +10,13 @@ async function check(browser,width) {
   await page.goto(url);
   await page.waitForSelector("#run:enabled");
   const input = page.locator("#sql");
+  const initialHeight = await input.evaluate(el=>el.clientHeight);
+  assert.ok(initialHeight >= 8*24+28);
+  await input.fill(Array(15).fill("SELECT nimi, energiakulu FROM piirkonnad").join("\nUNION ALL\n"));
+  assert.ok(await input.evaluate(el=>el.scrollHeight <= el.clientHeight+1 && el.clientHeight > 8*24+28));
+  assert.equal(await page.locator("#colors").evaluate(el=>el.clientHeight),await input.evaluate(el=>el.clientHeight));
+  await input.fill("");
+  assert.equal(await input.evaluate(el=>el.clientHeight),initialHeight);
   const menu = page.locator("#suggestions");
   const options = page.getByRole("option");
   for (const [prefix,expected] of [

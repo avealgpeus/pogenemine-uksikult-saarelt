@@ -12,7 +12,7 @@ header button { margin-left: auto; color: #bdd2d2; background: #25565b }
 main { display: grid; grid-template-columns: 1.45fr 1fr; align-items: start; padding: 24px 0; gap: 24px }
 section { min-width: 0; background: #fffefa; border-radius: 22px; box-shadow: 0 6px 22px #0949461a; overflow: hidden }
 figure { position: relative; margin: 0 }
-img { width: 100%; display: block }
+figure img { width: 100%; display: block; filter: saturate(82%) contrast(96%) }
 figure b { position: absolute; transform: translate(-50%,-50%); background: #07363aee; border: 2px solid white; color: white; font-size: clamp(12px,1.15vw,16px); padding: 4px 11px; border-radius: 20px; box-shadow: 0 3px 6px #002b3680; white-space: nowrap }
 .siin { background: #ffce46; color: #362805; border-color: #603609 }
 .olek { display: flex; text-align: center; padding: 18px 0; background: #fffae9 }
@@ -36,7 +36,10 @@ textarea:focus { outline: 3px solid #efae22 }
   display: block; margin: 0; border: 0; padding: 14px; white-space: pre-wrap;
   overflow-wrap: break-word; font: 16px/1.5 Consolas, monospace; font-variant-ligatures: none;
 }
-.sql-input textarea { position: relative; background: transparent; caret-color: white }
+.sql-input textarea {
+  position: relative; background: transparent; caret-color: white;
+  min-height: calc(8lh + 28px); field-sizing: content;
+}
 .highlighted textarea { color: transparent }
 #colors { position: absolute; inset: 0; overflow: hidden; color: #bcffde; pointer-events: none }
 #colors span { color: #ffce46 }
