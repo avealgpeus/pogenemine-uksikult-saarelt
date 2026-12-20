@@ -2,6 +2,8 @@
 
 **[Mängi brauseris – sqlgame.lunaly.ee](https://sqlgame.lunaly.ee/)**
 
+[Vaata läbimängu 23 ekraanipildi ja selgitustega](labimang/README.md)
+
 Pärast laevahukku ärkad liivarannal. Vrakist on alles vaid mõni laud ja rebenenud puri. Et saarelt pääseda, pead koguma puitu ja köit, ehitama rannas parve ning varuma merereisiks toitu ja joogivett.
 
 Alustad rannas 20 energiapunkti ja tühja seljakotiga. Parve jaoks vajad **4 ühikut puitu, 2 köit ja 1 kirvest**. Merereisiks jäta alles **2 kookospähklit, 2 mangot ja 2 ühikut joogivett**.
