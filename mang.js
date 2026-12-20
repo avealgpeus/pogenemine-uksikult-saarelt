@@ -329,8 +329,8 @@ function checkRows(rows, expected) {
 function route(from, to, cost, energy, label, container = trip) {
   const button = document.createElement("button");
   button.disabled = energy < cost;
-  button.textContent = label + " · " + cost + " ⚡" +
-    (button.disabled ? " · energiat ei jätku" : " · alles " + (energy - cost));
+  button.textContent = label + " · Kulu " + cost + " ⚡" +
+    (button.disabled ? " · Energiat ei jätku" : " · Energiat jääb " + (energy - cost) + " ⚡");
   button.onclick = () => {
     try {
       db.run("UPDATE mangija SET piirkond_id=?, energia=energia-? WHERE id=1 AND piirkond_id=? AND energia>=?",

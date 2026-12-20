@@ -89,6 +89,7 @@ async function test(browser, eatMango) {
         el("#trip").textContent.includes("Võid randa"),"Üleliigne puit Palmisalus");
       sql("UPDATE mangija SET energia=3");
       check(el("#trip button").disabled && el("#trip").textContent.includes("puudu 1"),"Tagasitee energia");
+      check(el("#trip button").textContent.endsWith("Kulu 4 ⚡ · Energiat ei jätku"),"Puuduv energia");
       sql("UPDATE mangija SET piirkond_id=3");
       sql("UPDATE mangija SET energia=20");
       check(!el("#mission em") && el("#bag button").disabled,"Täis energia");
@@ -185,6 +186,7 @@ async function test(browser, eatMango) {
 
     plan();
     collect("Mäenõlv",3,"(1,5),(5,1),(7,3)");
+    click("#bag","Söö +3");
     check(el("#searches").textContent.includes("Leia köit") && !/puit/i.test(el("#mission").textContent),"Ainult köis");
     const ropeOnly="SELECT DISTINCT k.nimi,l.kogus,k.energiakulu"+join+"r.nimi='Köis' ORDER BY 3";
     sql(materials);
@@ -198,7 +200,9 @@ async function test(browser, eatMango) {
     progress(0);
     sql(ropeOnly);
     progress(0);
+    check(el("#trip").textContent.includes("Vrakk · Kulu 2 ⚡ · Energiat jääb 7 ⚡"),"Vraki energiakulu");
     click("#trip","Vrakk");
+    check(el("#trip button").textContent==="Tagasi randa · Kulu 2 ⚡ · Energiat jääb 5 ⚡","Tagasitee kulu");
     sql("SELECT r.nimi,l.kogus"+join+"k.id=4");
     sql("INSERT INTO seljakott VALUES(2,2,0)");
     progress(0);
