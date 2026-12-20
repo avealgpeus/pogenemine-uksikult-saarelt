@@ -112,7 +112,7 @@ async function test(browser) {
   assert.match(await a.textContent("#dock"), /Mango 0\/2/);
   assert.deepEqual(await a.locator("#dock .gain").allTextContents(),["+4 ⚡","+3 ⚡","+2 ⚡"]);
   assert.equal(await energy.textContent(),"19 / 20");
-  assert.equal(await bag.textContent(),"");
+  assert.equal(await bag.locator("button").count(),0);
   await query("INSERT INTO seljakott VALUES(1,2,0)");
   assert.deepEqual(await query("SELECT puit FROM piirkonnad WHERE id IN (2,3) ORDER BY id"), ["1","5"]);
   assert.equal(await bag.locator("button").count(),0);
@@ -128,7 +128,7 @@ async function test(browser) {
   assert.equal(await energy.textContent(),"20 / 20");
   assert.equal(await bag.locator("button").isDisabled(),true);
   await choices.first().click();
-  assert.match(await bag.textContent(), /Puit × 3/);
+  assert.match(await a.textContent("#dock"), /Puit 3\/4/);
   await query("DELETE FROM seljakott WHERE ressurss_id=1");
   assert.deepEqual(await query("SELECT kogus FROM seljakott"), ["1"]);
   await bag.locator("button").click();

@@ -16,7 +16,7 @@ Igal brauserivahelehel on oma mänguseis. **Lehe värskendamine või „Alusta u
 4. Enne esimest retke tee kaks päringut. Leia esmalt puidukohad. Seejärel võrdle Palmisalu ja Mäenõlva varusid. Kuva paiga nimi, eseme nimi, kogus ning ühe otsa ja edasi-tagasi energiakulu. Õige võrdluse järel ilmuvad tabeli alla sihtkohad. Sihtkoha nupule vajutades liigud kohe kohale.
 5. Ühenda kohapeal `leiud.ressurss_id` ja `ressursid.id` käsuga `INNER JOIN … ON`. Vali eseme nimi ja kogus. Piira tulemused tingimusega `WHERE` praeguse piirkonna leidudega, mille kogus on positiivne.
 6. Õige tulemuse järel näed esemete ID-sid. Näiteks Palmisalus saad võtta kaks ühikut puitu käsuga `INSERT INTO seljakott (ressurss_id, kogus) VALUES (1, 2);`. Kolmest ühikust jääb kohapeale üks. Uus INSERT liidab koguse olemasolevale varule. Kui soovitud kogust pole, jääb kogu käsk täitmata.
-7. Seljakotis kulutab **Söö** või **Joo** ühe ühiku. Mango annab 3, kookospähkel 4 ja joogivesi 2 energiapunkti. Üle 20 punkti energiat koguda ei saa. Täis energiaga on nupp lukus. Hoia merereisiks kaks kookospähklit, kaks mangot ja kaks ühikut joogivett.
+7. Põgenemisplaani jaotises **Reisivarud** saad nuppudega **Söö** ja **Joo** kasutada ühe ühiku seljakotist. Mango annab 3, kookospähkel 4 ja joogivesi 2 energiapunkti. Üle 20 punkti energiat koguda ei saa. Täis energiaga on nupp lukus. Hoia merereisiks kaks kookospähklit, kaks mangot ja kaks ühikut joogivett.
 8. **Tagasi randa** kulutab sama palju energiat kui minek. Kaasa võetud esemed jäävad seljakotti.
 
 ## SQL-i automaatne täiendamine

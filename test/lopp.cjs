@@ -56,15 +56,33 @@ async function test(browser, eatMango) {
     async function restart() {
       click("#ending","Alusta");
       await new Promise(resolve=>setTimeout(resolve,10));
-      check(!el("#ending").open && !el("#bag").textContent && !el("#trip button"),"Algseis");
+      check(!el("#ending").open && !el("#bag button") && !el("#trip button"),"Algseis");
       check(sql("SELECT energia,piirkond_id,merekolblik FROM mangija CROSS JOIN parv")==="20,1,0","Lähtestamine");
+    }
+    if (eatMango) {
+      plan();
+      click("#trip","Mäenõlv");
+      sql("SELECT r.nimi,l.kogus"+join+"k.id=3");
+      sql("INSERT INTO seljakott(ressurss_id,kogus) VALUES (1,5),(5,1),(7,3)");
+      check(el("#mission h2").textContent==="Mäenõlva varud on otsas","Asukoha nimi");
+      check(el("#mission em") && el("#mission").textContent.includes("süüa või juua"),"Energiavihje");
+      check(el(".olek").textContent.includes("9 ühikut"),"Koguarv");
+      check(el("#dock #bag button") && document.body.scrollWidth<=390,"Reisivarude nupp");
+      click("#bag","Söö +3");
+      check(el("#dock").textContent.includes("Mango 2/2") && el(".olek").textContent.includes("16 / 20"),"Mango kasutamine");
+      sql("UPDATE mangija SET energia=20");
+      check(!el("#mission em") && el("#bag button").disabled,"Täis energia");
+      sql("DELETE FROM seljakott WHERE ressurss_id=7; UPDATE mangija SET energia=13");
+      check(!el("#mission em") && !el("#bag button"),"Toit on otsas");
+      el("#reset").click();
+      await new Promise(resolve=>setTimeout(resolve,10));
     }
     sql("UPDATE parv SET merekolblik=1",true);
     plan();
     collect("Palmisalu",2,"(1,3),(3,2),(7,2)");
     const progress=n=>check(el("#progress").textContent.endsWith(n+"/4"),"Edenemine "+n);
     progress(0);
-    check(!el("#dock button"),"Materjale napib");
+    check(!el("#dock > button"),"Materjale napib");
     sql(materials);
     progress(1);
     sql(materials);
@@ -97,15 +115,15 @@ async function test(browser, eatMango) {
     if (eatMango) {
       click("#bag","Söö +3");
       check(el('#dock progress[aria-label="Mango 1/2 (puudu 1)"]'),"Üks mango puudu");
-      check(!el("#dock button"),"Ühe mangoga ei saa laadida ega väljuda");
+      check(!el("#dock > button"),"Ühe mangoga ei saa laadida ega väljuda");
       return;
     }
     check(el("#dock").textContent.includes("Mango 2/2 ✓"),"Mango kogus");
     click("#dock","Laadi");
-    check(el("#bag").textContent.includes("Mango × 2 · pardal"),"Mangod pardal");
+    check(el('#bag [data-resource="7"]').textContent.includes("Pardal"),"Mangod pardal");
     check(!el("#bag button"),"Pardal olevat toitu ei tohi süüa");
     click("#dock","Tõsta");
-    check(!el("#bag").textContent.includes("pardal"),"Kõik varud on kotis");
+    check(!el("#bag").textContent.includes("Pardal"),"Kõik varud on kotis");
     check(el("#bag button") && !el("#dock").textContent.includes("Asu merele"),"Varud kotis");
     check(el("#dock").textContent.includes("Mango 2/2 ✓"),"Mango kogus");
     click("#dock","Laadi");
@@ -143,7 +161,7 @@ async function test(browser, eatMango) {
          UPDATE mangija SET piirkond_id=5; INSERT INTO seljakott VALUES(4,2,0);
          UPDATE mangija SET piirkond_id=1, energia=0;`);
     check(!el("#ending").open,"Enneaegne kaotus");
-    check(!el("#dock button") && el("#dock").textContent.includes("too kirves"),"Ilma kirveta ehitus");
+    check(!el("#dock > button") && el("#dock").textContent.includes("too kirves"),"Ilma kirveta ehitus");
     sql("UPDATE mangija SET piirkond_id=6; INSERT INTO seljakott VALUES(5,1,0); UPDATE mangija SET piirkond_id=1");
     click("#dock","Alusta ehitamist");
     sql("DELETE FROM seljakott WHERE ressurss_id<3");

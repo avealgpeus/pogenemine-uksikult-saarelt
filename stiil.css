@@ -91,9 +91,7 @@ td,th { padding: 6px 5px; line-height: 1.3; border-radius: 5px; white-space: pre
 #trip button { white-space: normal; text-align: left }
 #trip button:enabled:hover { background: #ffe599 }
 #trip button:disabled { color: #485757 }
-#bag:not(:empty) { padding: 12px 20px; border-bottom: 1px solid #e2dbc7 }
-#bag div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; overflow-wrap: anywhere }
-#bag button { padding: 8px 12px }
+#dock #bag button { margin: 0; padding: 5px 9px; font-size: 13px; border-radius: 8px }
 #progress { color: #075d56; font-size: 16px }
 #searches { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,145px),1fr)); gap: 8px }
 #searches button { padding: 10px; font-size: 15px; text-align: left; white-space: normal; overflow-wrap: anywhere }

@@ -20,7 +20,6 @@ const initialMission = mission.innerHTML;
 const trip = document.querySelector("#trip");
 let solved = false;
 let compared = false;
-const bag = document.querySelector("#bag");
 const surveyed = new Set();
 const unlocked = new Set();
 const completed = new Set();
@@ -219,23 +218,7 @@ function consume(id, gain) {
   }
 }
 
-function showBag(energy) {
-  const items = db.exec(`SELECT r.id,nimi,kogus,liik,energia,pardal FROM seljakott s
-    JOIN ressursid r ON r.id=s.ressurss_id ORDER BY nimi`)[0]?.values ?? [];
-  for (const [id,name,count,type,gain,loaded] of items) {
-    const row = document.createElement("div");
-    row.textContent = name + " × " + count + (loaded ? " · pardal" : "");
-    if (!loaded && (type === "toit" || type === "vesi")) {
-      const button = document.createElement("button");
-      button.disabled = energy >= 20;
-      button.textContent = button.disabled ? "Energia täis" :
-        (type === "vesi" ? "Joo" : "Söö") + " +" + Math.min(gain,20-energy) + " ⚡";
-      button.onclick = () => consume(id, gain);
-      row.append(button);
-    }
-    bag.append(row);
-  }
-}
+const placeNames = {2:"Palmisalu",3:"Mäenõlva",4:"Vraki",5:"Allika",6:"Koopa"};
 
 function checkRows(rows, expected) {
   if (rows.length < expected.length) return "Mõni paik puudub. Kontrolli puidu koguse alampiiri.";
@@ -282,7 +265,12 @@ function showTrip(id, cost, energy, rows) {
     const local = db.exec(`SELECT nimi,kogus,ressurss_id FROM leiud JOIN ressursid
       ON ressursid.id=ressurss_id WHERE piirkond_id=? AND kogus>0`, [id])[0]?.values ?? [];
     if (!local.length) {
-      mission.innerHTML = "<h2>Varud on otsas</h2><p>Siit on kõik kaasa võetud.</p>";
+      mission.innerHTML = `<h2>${placeNames[id] || "Selle paiga"} varud on otsas</h2>
+        <p>Oled siit kõik kaasa võtnud.</p>`;
+      if (energy < 20 && db.exec("SELECT 1 FROM seljakott WHERE pardal=0 AND kogus>0 AND ressurss_id IN (3,4,7)").length) {
+        mission.insertAdjacentHTML("beforeend",`<p>Enne tagasiteele asumist vaata üle oma energiavaru ja seljakoti sisu. Võib-olla tasub midagi süüa või juua, et jõudu taastada.</p>
+          <em>Pea meeles, et ka merereisiks peab piisavalt varusid alles jääma!</em>`);
+      }
     } else {
       const match = rows?.length === local.length && local.every(([name,n]) =>
         rows.some(row => row.length === 2 && row[0] === name && row[1] === n));
@@ -294,7 +282,7 @@ function showTrip(id, cost, energy, rows) {
           <aside></aside>`;
         mission.querySelector("aside").textContent = local.map(([name,n,key]) =>
           name + " (ID " + key + ") × " + n).join(" · ");
-        trip.textContent = "Varud leitud! Seljakotis saad süüa ja juua. Jäta reisiks 2 kookospähklit, 2 mangot ja 2 ühikut vett.";
+        trip.textContent = "Süüa ja juua saad põgenemisplaani jaotises „Reisivarud“. Jäta reisiks 2 kookospähklit, 2 mangot ja 2 ühikut vett.";
       } else if (rows) {
         trip.textContent = "Kontrolli piirkonda ja vali ainult allesolevate esemete nimed ning kogused.";
       }
@@ -399,15 +387,12 @@ function showDock(id, energy, cost, ready) {
     button.onclick = fn;
     dock.append(button);
   }
-  const gains = new Map(db.exec("SELECT id,energia FROM ressursid WHERE id IN (3,4,7)")[0].values);
-  function amount(name,n,need,gain) {
+  function amount(name,n,need,key=0) {
     n = Number(n);
-    gain = Number(gain);
     const done = n>=need;
     const label = name+" "+n+"/"+need+(done ? " ✓" : " (puudu "+(need-n)+")");
-    const boost = gain ? `<span class="gain" aria-label="Kuni ${gain} energiapunkti">+${gain} ⚡</span>` : "";
-    return `<div class="supply" title="${label}">
-      <div>${name} <b>${n}/${need}${done ? " ✓" : ""}</b>${boost}</div>
+    return `<div class="supply" data-resource="${key}" title="${label}">
+      <div>${name} <b>${n}/${need}${done ? " ✓" : ""}</b></div>
       <progress aria-label="${label}" value="${Math.min(n,need)}" max="${need}"></progress>
     </div>`;
   }
@@ -415,12 +400,30 @@ function showDock(id, energy, cost, ready) {
     amount("Puit",wood,4)+amount("Köis",rope,2)+amount("Kirves",Number(axe),1);
   dock.insertAdjacentHTML("beforeend",`<div class="supplies">
     <div><h3>Parve ehitus</h3>${construction}</div>
-    <div><h3>Reisivarud</h3>
-      ${amount("Kookospähkel",food,2,gains.get(3))}
-      ${amount("Mango",mango,2,gains.get(7))}
-      ${amount("Joogivesi",water,2,gains.get(4))}
+    <div id="bag"><h3>Reisivarud</h3>
+      ${amount("Kookospähkel",food,2,3)}
+      ${amount("Mango",mango,2,7)}
+      ${amount("Joogivesi",water,2,4)}
     </div>
   </div>`);
+  const items = db.exec(`SELECT r.id,r.nimi,r.energia,s.kogus,s.pardal
+    FROM ressursid r LEFT JOIN seljakott s ON s.ressurss_id=r.id
+    WHERE r.id IN (3,7,4)`)[0]?.values ?? [];
+  items.forEach(([key,name,gain,count,onBoard])=>{
+    const active = count>0 && !onBoard;
+    const control = document.createElement(active ? "button" : "span");
+    if (active) {
+      control.disabled = energy>=20;
+      control.textContent = control.disabled ? "Energia täis" :
+        (key===4 ? "Joo" : "Söö")+" +"+Math.min(gain,20-energy)+" ⚡";
+      control.setAttribute("aria-label",control.textContent+" · "+name);
+      control.onclick = ()=>consume(key,gain);
+    } else {
+      control.className = "gain";
+      control.textContent = onBoard ? "Pardal" : "+"+gain+" ⚡";
+    }
+    dock.querySelector(`#bag [data-resource="${key}"] > div`).append(control);
+  });
   if (!beach) return line("Parve saad ehitada rannas.");
   if (building) {
     const remove = phase === "delete";
@@ -463,7 +466,6 @@ function refresh(rows) {
   completion.sync();
   dock.replaceChildren();
   trip.replaceChildren();
-  bag.replaceChildren();
   // Mängija võib katsetades ka tabelite struktuuri muuta.
   try {
     const [[energy, count, ready, place, id, cost]] = db.exec(`
@@ -481,7 +483,6 @@ function refresh(rows) {
       if (name === place) pin.setAttribute("aria-current", "location");
       else pin.removeAttribute("aria-current");
     }
-    showBag(energy);
     if (phase!=="delete" && phase!=="update") showTrip(id, cost, energy, rows);
     showDock(id, energy, cost, ready);
     document.querySelector("#intro").hidden = solved || trips > 0 || id !== 1;
