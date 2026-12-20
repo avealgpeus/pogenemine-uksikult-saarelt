@@ -478,7 +478,9 @@ function showDock(id, energy, cost, ready) {
   if (building) {
     const remove = phase === "delete";
     mission.innerHTML = remove
-      ? `<h2>Ehita parv</h2><p>Töötle puitu kirvega. Eemalda DELETE-käsuga seljakotist ainult puit ja köis. Kirves jäta alles. Ehituse ajaks on ülejääk kõrvale pandud.</p>
+      ? `<h2>Ehita parv</h2><p>Kasuta kirvest, et valmistada puidust parve jaoks sobivad palgid. Seo need köitega kokku. Parve ehitamiseks kulub 4 ühikut puitu ja 2 köit.</p>
+        <p>Eemalda käsuga DELETE tabelist <code>seljakott</code> ainult puidu ja köie read. Kirves ja reisivarud jäta alles.</p>
+        <p>Kui kogusid rohkem puitu või köit, kui ehituseks vaja, paneb mäng ülejäägi ehituse ajaks kõrvale. Pärast ehitamist saad selle seljakotti tagasi.</p>
         <aside>Tabel <code>seljakott</code> · <code>ressurss_id</code>, <code>kogus</code>, <code>pardal</code>. Puidu ID on 1 ja köie ID 2. Jäta teised read alles.</aside>`
       : `<h2>Kontrolli parve</h2><p>Märgi parv UPDATE-käsuga merekõlblikuks.</p>
         <aside>Tabel <code>parv</code> · vali <code>id = 1</code> ja sea veeru <code>merekolblik</code> väärtuseks 1.</aside>`;
