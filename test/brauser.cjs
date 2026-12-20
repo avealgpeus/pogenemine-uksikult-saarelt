@@ -52,14 +52,20 @@ async function test(browser) {
   const steps=a.locator("#searches button");
   assert.equal(await steps.count(),1);
   await query("SELECT DISTINCT k.nimi,r.nimi,l.kogus,k.energiakulu"+source+"r.id IN (1,2) ORDER BY 4");
+  assert.equal(await steps.count(),1);
+  await query("UPDATE mangija SET piirkond_id=3; INSERT INTO seljakott VALUES(1,4,0); UPDATE mangija SET piirkond_id=4; INSERT INTO seljakott VALUES(2,2,0); UPDATE mangija SET piirkond_id=1");
   await steps.nth(1).click();
   await query("SELECT k.nimi,r.nimi,k.energiakulu"+source+"r.nimi LIKE 'Kir%' ORDER BY 3 LIMIT 1");
   await steps.nth(2).click();
   await query("SELECT k.nimi,r.nimi,l.kogus,k.energiakulu"+source+"r.id IN (3,4,7) ORDER BY 4");
+  assert.equal(await steps.count(),3);
+  await query("UPDATE mangija SET piirkond_id=2; INSERT INTO seljakott VALUES(3,2,0); UPDATE mangija SET piirkond_id=3; INSERT INTO seljakott VALUES(7,2,0); UPDATE mangija SET piirkond_id=5; INSERT INTO seljakott VALUES(4,2,0); UPDATE mangija SET piirkond_id=1");
   await steps.nth(3).click();
   await query(report.replace("SUM(kotis)", "COUNT(*)"));
   assert.match(await a.textContent("#trip"), /SUM/);
   assert.equal(await choices.count(),0);
+  assert.deepEqual(await query(report),["Joogivesi","2","2","Kirves","0","1","Kookospähkel","2","2","Köis","2","2","Mango","2","2","Puit","4","4"]);
+  await query("DELETE FROM seljakott");
   assert.deepEqual(await query(report),["Joogivesi","0","2","Kirves","0","1","Kookospähkel","0","2","Köis","0","2","Mango","0","2","Puit","0","4"]);
   await choices.filter({hasText:"Joogivesi"}).click();
   assert.match(await a.textContent("#routes"), /Allikas/);
@@ -152,6 +158,8 @@ async function test(browser) {
   await query("SELECT DISTINCT k.nimi AS paik,r.nimi,l.kogus,k.energiakulu"+materials);
   assert.equal(await choices.count(),4);
   assert.equal(await choices.filter({hasText:"Vrakk"}).count(),1);
+  assert.equal(await search.count(),1);
+  await query("UPDATE mangija SET piirkond_id=3; INSERT INTO seljakott VALUES(1,4,0); UPDATE mangija SET piirkond_id=4; INSERT INTO seljakott VALUES(2,2,0); UPDATE mangija SET piirkond_id=1");
   await search.nth(1).click();
   const axe = "SELECT k.nimi,r.nimi,k.energiakulu"+join+"r.nimi LIKE '%kirves' ORDER BY 3 LIMIT 1";
   assert.deepEqual(await query(axe),["Vrakk","Kirves","2"]);
@@ -174,6 +182,7 @@ async function test(browser) {
   await bag.getByText(/Joo/).click();
   assert.equal(await energy.textContent(),"15 / 20");
   await choices.first().click();
+  await query("DELETE FROM seljakott WHERE ressurss_id=2");
   await visit("Koobas",6,2,7);
   await choices.first().click();
   assert.equal(await energy.textContent(),"2 / 20");

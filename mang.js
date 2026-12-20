@@ -24,6 +24,7 @@ const surveyed = new Set();
 const visited = new Set();
 const unlocked = new Set();
 const completed = new Set();
+const located = new Set();
 let search = 0;
 let trips = 0;
 let collected = false;
@@ -157,6 +158,17 @@ function showSummary(stock, rows, energy) {
 function showSearch(energy, rows) {
   searches[0] = stockSearch("ehitus");
   searches[2] = stockSearch("reis");
+  // See kontroll toimub ainult rannas. Varude leidmine ja koju toomine on eri sammud.
+  function checkDelivery() {
+    for (const step of [0,2]) {
+      if (located.has(step) && searches[step].review) completed.add(step);
+    }
+    if (completed.has(2) && !completed.has(3) && !searches[2].review) {
+      completed.delete(2);
+      if (search===3) search=2;
+    }
+  }
+  checkDelivery();
   const current = searches[search];
   const axeInBag = hasAxe();
   const checkBag = current.title === "Kirves" && axeInBag;
@@ -169,7 +181,11 @@ function showSearch(energy, rows) {
   const wrongOrder = current.ordered && rows?.[0]?.length === expected[0]?.length && rows?.some((row,i)=>i>0 && row.at(-1)<rows[i-1].at(-1));
   const match = current !== summary && rows && !wrongOrder && key(rows) === key(expected);
   if (match) {
-    completed.add(search);
+    if (search===1) completed.add(search);
+    else {
+      located.add(search);
+      checkDelivery();
+    }
     if (!checkBag && !current.review) for (const [name] of expected) unlocked.add(name);
   }
   mission.innerHTML = `<h2>${current.title}</h2>
@@ -204,6 +220,13 @@ function showSearch(energy, rows) {
     trip.textContent = wrongOrder ? "Järjesta tulemused ühe otsa energiakulu järgi kasvavalt." :
       "Kontrolli veergude järjekorda, kordusi ja allesolevaid koguseid.";
   }
+  if (located.has(search) && !completed.has(search) && (!rows || match)) {
+    const instruction=search===0
+      ? "Too puuduvad ehitusmaterjalid randa. Siis avaneb kirve kontroll."
+      : "Too puuduvad reisivarud randa. Siis avaneb varude kokkuvõte.";
+    trip.textContent=(match ? "Otsing õnnestus! " : "")+instruction;
+    mission.querySelector("p").textContent+=" Too puuduvad varud randa.";
+  }
   const heading = document.createElement("strong");
   heading.textContent = "Avatud sihtkohad · ühe otsa hind";
   trip.append(heading);
@@ -225,7 +248,7 @@ function showTasks(id) {
   hint.textContent = count===8 && missing.length
     ? "Enne ehitamist harjuta veel: "+missing.join(", ")+". Käivita vabalt valitud SELECT-päring. Vajadusel vaata allolevaid näiteid."
     : count===8 && beach ? "Kui materjalid ja kirves on olemas, vali põgenemisplaanist „Alusta ehitamist“."
-    : count>=4 && count<8 ? (beach ? "Vali järgmine avatud ülesanne." : "Jätka ülesannetega rannas.") : "";
+    : count>=4 && count<8 ? (beach ? (located.has(completed.size) ? "Kogu puuduvad varud ja naase randa." : "Vali järgmine avatud ülesanne.") : "Jätka ülesannetega rannas.") : "";
   if (count===8 && missing.length) {
     const examples = [
       ["SELECT DISTINCT nimi FROM piirkonnad WHERE puit >= 2 ORDER BY nimi;",["SELECT","DISTINCT","FROM","WHERE","võrdlus","ORDER BY"]],
@@ -752,6 +775,7 @@ async function start() {
     visited.clear();
     unlocked.clear();
     completed.clear();
+    located.clear();
     trips = search = 0;
     collected=false;
     practised.clear();

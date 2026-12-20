@@ -49,9 +49,9 @@ Mängus on kümme järjestikust ülesannet. Leia puidukohad, võrdle varusid, uu
 
 Õige tulemus läheb arvesse ka teistsuguse päringu korral. SQL-i loendur jälgib eraldi edukates päringutes kasutatud võtteid. Kui sul on enne ehitamist mõni päringuvõte puudu, näed selle kohta näidet. Harjuta seda SQL-i väljal. Kaks viimast sammu on ehitamine ja parve kontroll. Uue mängu algul on seis **0/10** ja **0/18**.
 
-- **Materjalid** – otsi puuduvat puitu või köit. Kuva paik, kogus ja ühe otsa energiakulu kasvava kulu järgi. Kui puudu on mõlemad, lisa paiga järel eseme nimi. Kui materjalid on koos või kasutatud, kontrolli tabelist `vajadused` ehituskoguseid.
+- **Materjalid** – otsi puuduvat puitu või köit. Kuva paik, kogus ja ühe otsa energiakulu kasvava kulu järgi. Kui puudu on mõlemad, lisa paiga järel eseme nimi. Kui materjalid on koos või kasutatud, kontrolli tabelist `vajadused` ehituskoguseid. Kirve kontroll avaneb pärast edukat päringut, kui oled rannas vähemalt 4 ühiku puidu ja 2 köiega.
 - **Kirves** – leia väikseima energiakuluga paik, kus on kirves, ja võta see käsuga `INSERT` kaasa. Kui kirves on juba seljakotis, kuva selle nimi ja kogus seljakotist. Ühest kirvest piisab.
-- **Reisivarud** – otsi ainult puuduvaid reisivarusid. Kuva samad veerud samas järjekorras nagu materjalide otsingus. Pärast söömist või joomist uueneb otsitavate varude nimekiri. Kui kõik on koos, kontrolli tabelist `vajadused` reisiks vajalikke koguseid.
+- **Reisivarud** – otsi ainult puuduvaid reisivarusid. Kuva samad veerud samas järjekorras nagu materjalide otsingus. Pärast söömist või joomist uueneb otsitavate varude nimekiri. Kui kõik on koos, kontrolli tabelist `vajadused` reisiks vajalikke koguseid. Kokkuvõte avaneb pärast edukat päringut, kui oled rannas vähemalt 2 kookospähkli, 2 mango ja 2 ühiku joogiveega.
 - **Varude kokkuvõte** – võrdle kotis olevat kogust vajaliku kogusega.
 
 Sihtkoha nupul on ühe otsa hind. Vrakil käimine kulutab edasi-tagasi 4, Allikal 6 ja Koopas 10 energiapunkti. Kui tagasiteeks energiat napib, vaata enne lahkumist, kas saad seljakotist midagi süüa või juua.
