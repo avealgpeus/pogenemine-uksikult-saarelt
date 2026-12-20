@@ -31,15 +31,13 @@ const sources = ` FROM kohad k JOIN leiud l ON k.id=l.piirkond_id
   JOIN ressursid r ON r.id=l.ressurss_id WHERE l.kogus>0 AND `;
 const summary = {
   title: "Varude kokkuvõte",
-  goal: "Võrdle allesolevaid koguseid",
-  task: "Rühmita tabelis vajadused olevad ressursid GROUP BY abil. Näita ressursi nime, positiivse varuga leiukohtade arvu (COUNT) ja kogust kokku (SUM). Seljakoti sisu ära liida. Kirvest kontrollitakse eraldi.",
-  sql: `SELECT r.nimi, COUNT(l.piirkond_id), COALESCE(SUM(l.kogus),0),
-               r.id, v.vaja, COALESCE(s.kogus,0), r.liik
-        FROM (SELECT ressurss_id, SUM(kogus) vaja FROM vajadused GROUP BY ressurss_id) v
-        JOIN ressursid r ON r.id=v.ressurss_id
-        LEFT JOIN leiud l ON l.ressurss_id=r.id AND l.kogus>0
+  goal: "Võrdle seljakoti sisu vajadustega",
+  task: "Rühmita vaate pakkimine read eseme nime järgi (GROUP BY). Kuva eseme nimi, kotis olev kogus (SUM) ja vajalik kogus (COUNT).",
+  sql: `SELECT r.nimi,COALESCE(s.kogus,0),COALESCE(v.kogus,1),r.id,r.liik
+        FROM ressursid r LEFT JOIN vajadused v ON r.id=v.ressurss_id
         LEFT JOIN seljakott s ON s.ressurss_id=r.id
-        GROUP BY r.id ORDER BY r.id`
+        WHERE v.ressurss_id IS NOT NULL OR r.id=5`
+
 };
 function stockSearch(purpose) {
   const building = purpose === "ehitus";
@@ -86,50 +84,39 @@ const searches = [
 ];
 
 function showSummary(stock, rows, energy) {
-  mission.querySelector("aside").innerHTML = `Ühenda <code>ressursid.id</code>,
-    <code>vajadused.ressurss_id</code> ja <code>leiud.ressurss_id</code>.
-    Kasuta <code>ressursid.nimi</code>, <code>leiud.piirkond_id</code> ja
-    <code>leiud.kogus &gt; 0</code>. Ammendunud varu võib välja jätta või näidata kahe nulliga.`;
+  mission.querySelector("aside").textContent =
+    "Vaates pakkimine on iga vajaliku ühiku kohta üks rida. Vali nimi, SUM(kotis) AS kotis ja COUNT(*) AS vaja. Kirves on samuti nimekirjas.";
   if (rows) {
-    const remaining = new Map(stock.map(row => [row[0], row]));
-    for (const [name, places, total, ...extra] of rows) {
-      const item = remaining.get(name);
-      if (!item || extra.length) {
-        trip.textContent = "Näita iga vajalikku ressurssi üks kord ja kasuta kolme veergu.";
+    const expected = new Map(stock.map(([name,held,need])=>[name,[held,need]]));
+    for (const [name,held,need,...extra] of rows) {
+      const pair = expected.get(name);
+      if (!pair || extra.length || held!==pair[0] || need!==pair[1]) {
+        trip.textContent = "Kontrolli eseme nime ja koguseid. Kasuta kotis oleva koguse jaoks SUM ja vajaduse jaoks COUNT.";
         return;
       }
-      if (places !== item[1] || total !== item[2]) {
-        trip.textContent = places !== item[1]
-          ? name + " – loenda ainult neid paiku, kus varu on alles."
-          : name + " – liida leiukohtade kogused, mitte seljakoti sisu.";
-        return;
-      }
-      remaining.delete(name);
+      expected.delete(name);
     }
-    if ([...remaining.values()].some(item => item[2] > 0)) {
-      trip.textContent = "Mõni vajalik varu puudub. Kontrolli tabelit vajadused.";
+    if (expected.size) {
+      trip.textContent = "Näita kõiki kuut eset, ka neid, mida kotis veel pole.";
       return;
     }
     completed.add(search);
   }
   if (!completed.has(search)) return;
-  trip.textContent = "Kokkuvõte valmis. Vali puuduv varu, et võrrelda sihtkohti.";
   const routes = document.createElement("div");
   routes.id = "routes";
-  let missing = false;
-  for (const [name,,total,id,need,held,type] of stock) {
-    const deficit = type === "materjal" && phase !== "collect" ? 0 : Math.max(0,need-held);
-    missing ||= deficit > 0;
+  const missing = stock.filter(([,held,need,,type])=>held<need && (phase==="collect" || type!=="materjal"));
+  trip.textContent = missing.length ? "Vali puuduv varu, et võrrelda sihtkohti." : "Kõik põgenemiseks vajalikud varud on koos!";
+  for (const [name,held,need,id,type] of missing) {
     const button = document.createElement("button");
-    button.disabled = !deficit;
-    button.textContent = type === "materjal" && phase !== "collect" ? name + " · ehituseks kasutatud" :
-      name + " · kotis " + held + "/" + need + " · puudu " + deficit + " · saarel " + total;
+    button.textContent = name + " · puudu " + (need-held);
     button.onclick = () => {
+
       routes.replaceChildren();
       const places = db.exec(`SELECT nimi,id,energiakulu,kogus FROM kohad JOIN leiud
         ON id=piirkond_id WHERE ressurss_id=? AND kogus>0 ORDER BY energiakulu`,[id])[0]?.values ?? [];
       const available = places.filter(([place]) => unlocked.has(place));
-      const tab = type === "materjal" ? "Materjalid" : "Reisivarud";
+      const tab = id===5 ? "Kirve kontroll" : type === "materjal" ? "Materjalid" : "Reisivarud";
       routes.textContent = !places.length ? "See varu on saarel otsas." :
         available.length ? name + " · ühe otsa hind" : "Sobiva paiga avamiseks vali otsing „" + tab + "“.";
       for (const [place,key,cost,n] of available) {
@@ -138,9 +125,7 @@ function showSummary(stock, rows, energy) {
     };
     trip.append(button);
   }
-  if (!missing) routes.textContent = phase==="collect" && !hasAxe()
-    ? "Varud on koos. Puidu töötlemiseks on veel vaja kirvest."
-    : "Kõik põgenemiseks vajalikud varud on koos.";
+  if (phase==="ready") trip.append(" Ehitusmaterjalid on juba kasutatud.");
   trip.append(routes);
 }
 
@@ -665,6 +650,15 @@ async function start() {
     SQLite = await initSqlJs();
     const next = new SQLite.Database();
     next.run(algseis);
+    // Üks rida iga vajaliku ühiku kohta. Kotis olev kogus läheb summasse üks kord.
+    next.run(`CREATE VIEW pakkimine AS
+      WITH RECURSIVE plaan(id,n) AS (
+        SELECT ressurss_id,kogus FROM vajadused UNION ALL SELECT 5,1
+        UNION ALL SELECT id,n-1 FROM plaan WHERE n>1
+      )
+      SELECT r.nimi, CASE WHEN n=1 THEN COALESCE(s.kogus,0) ELSE 0 END AS kotis
+      FROM plaan p JOIN ressursid r ON r.id=p.id
+      LEFT JOIN seljakott s ON s.ressurss_id=p.id`);
     next.run(`CREATE TRIGGER parve_lukk BEFORE UPDATE ON parv
       BEGIN SELECT RAISE(ABORT,'Esmalt kasuta rannas ehitusmaterjalid.'); END;`);
     ending.close();

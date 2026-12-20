@@ -44,15 +44,12 @@ async function test(browser) {
   assert.deepEqual(await query("SELECT piirkond_id,energia FROM mangija"), ["2","16"]);
   await choices.first().click();
   assert.equal(await energy.textContent(), "12 / 20");
-  const report = `SELECT nimi AS ese, COUNT(piirkond_id) AS paiku, SUM(kogus) AS kokku
-    FROM leiud JOIN ressursid ON ressursid.id=leiud.ressurss_id
-    WHERE kogus>0 AND ressurss_id IN (SELECT ressurss_id FROM vajadused)
-    GROUP BY nimi ORDER BY nimi`;
+  const report = "SELECT nimi AS ese, SUM(kotis) AS kotis, COUNT(*) AS vaja FROM pakkimine GROUP BY nimi ORDER BY nimi";
   await a.getByText("Varude kokkuvõte",{exact:true}).click();
-  await query(report.replace("SUM(kogus)", "COUNT(*)"));
-  assert.match(await a.textContent("#trip"), /liida/);
+  await query(report.replace("SUM(kotis)", "COUNT(*)"));
+  assert.match(await a.textContent("#trip"), /SUM/);
   assert.equal(await choices.count(),0);
-  assert.deepEqual(await query(report),["Joogivesi","1","4","Kookospähkel","1","3","Köis","2","5","Mango","3","6","Puit","3","9"]);
+  assert.deepEqual(await query(report),["Joogivesi","0","2","Kirves","0","1","Kookospähkel","0","2","Köis","0","2","Mango","0","2","Puit","0","4"]);
   await choices.filter({hasText:"Joogivesi"}).click();
   assert.match(await a.textContent("#routes"), /Reisivarud/);
   await choices.filter({hasText:"Puit"}).click();
@@ -62,10 +59,10 @@ async function test(browser) {
   assert.equal(await energy.textContent(), "8 / 20");
   await query("INSERT INTO seljakott VALUES(1,2,0),(3,1,0)");
   await choices.first().click();
-  assert.deepEqual((await query(report+" DESC")).slice(0,3),["Puit","3","7"]);
-  assert.match(await a.textContent("#trip"), /Puit · kotis 2\/4 · puudu 2/);
+  assert.deepEqual((await query(report+" DESC")).slice(0,3),["Puit","2","4"]);
+  assert.match(await a.textContent("#trip"), /Puit · puudu 2/);
   await a.locator("#bag button").click();
-  assert.match(await a.textContent("#trip"), /Kookospähkel · kotis 0\/2/);
+  assert.match(await a.textContent("#trip"), /Kookospähkel · puudu 2/);
   await a.click("#reset");
   assert.equal(await choices.count(), 0);
   assert.match(await a.textContent("#mission"), /Kust leida/);
@@ -135,8 +132,8 @@ async function test(browser) {
   const search = a.locator("#searches button");
   assert.equal(await search.count(),4);
   await search.last().click();
-  assert.deepEqual((await query(report)).slice(-3),["Puit","2","6"]);
-  assert.match(await a.textContent("#trip"), /Kokkuvõte valmis/);
+  assert.deepEqual((await query(report)).slice(-3),["Puit","0","4"]);
+  assert.match(await a.textContent("#trip"), /Vali puuduv/);
   await search.first().click();
   assert.equal(await choices.filter({hasText:"Palmisalu"}).count(),1);
   const join = " FROM leiud l JOIN ressursid r ON r.id=l.ressurss_id JOIN kohad k ON k.id=l.piirkond_id WHERE l.kogus>0 AND ";

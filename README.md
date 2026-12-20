@@ -50,19 +50,21 @@ Avakuval näed kõiki kuut ülesannet. Esmalt leia puidukohad ja võrdle varusid
 - **Materjalid** – otsi puuduvat puitu või köit. Kuva paik, kogus ja ühe otsa energiakulu kasvava kulu järgi. Kui puudu on mõlemad, lisa paiga järel eseme nimi. Kui materjalid on koos või kasutatud, kontrolli tabelist `vajadused` ehituskoguseid.
 - **Kirves** – leia väikseima energiakuluga paik, kus on kirves, ja võta see käsuga `INSERT` kaasa. Kui kirves on juba seljakotis, kuva selle nimi ja kogus seljakotist. Ühest kirvest piisab.
 - **Reisivarud** – otsi ainult puuduvaid reisivarusid. Kuva samad veerud samas järjekorras nagu materjalide otsingus. Pärast söömist või joomist uueneb otsitavate varude nimekiri. Kui kõik on koos, kontrolli tabelist `vajadused` reisiks vajalikke koguseid.
-- **Varude kokkuvõte** – arvuta, milliseid varusid saarel veel leidub. Vali puuduva eseme järgi järgmine sihtkoht.
+- **Varude kokkuvõte** – võrdle kotis olevat kogust vajaliku kogusega.
 
 Sihtkoha nupul on ühe otsa hind. Vrakil käimine kulutab edasi-tagasi 4, Allikal 6 ja Koopas 10 energiapunkti. Kui tagasiteeks energiat napib, vaata enne lahkumist, kas saad seljakotist midagi süüa või juua.
 
 ## Varude kokkuvõte
 
-Pärast esimest retke vali rannas **Varude kokkuvõte**. Kasuta tabelit `vajadused`, et piirata tulemused parve ja merereisi jaoks vajalike esemetega. Ühenda `ressursid.id` veergudega `leiud.ressurss_id` ja `vajadused.ressurss_id`.
+Vaates `pakkimine` on iga vajaliku ühiku kohta üks rida. Seljakotis olev kogus on iga eseme juures kirjas ühel real, teistel on null. Rühmita read nime järgi ning kasuta kotis oleva koguse liitmiseks `SUM` ja vajalike ühikute loendamiseks `COUNT`.
 
-Rühmita tulemused ressursi järgi (`GROUP BY`). Näita iga ressursi nime, allesolevate leiukohtade arvu (`COUNT`) ja ühikute summat (`SUM`). Arvesta ainult positiivseid koguseid. Kui varu on otsas, võid selle rea välja jätta või näidata mõlemas arvulises veerus nulli.
+```sql
+SELECT nimi AS ese, SUM(kotis) AS kotis, COUNT(*) AS vaja
+FROM pakkimine
+GROUP BY nimi;
+```
 
-Näiteks on alguses kolmes paigas kokku 9 ühikut puitu. Kui võtad Palmisalust 2 ühikut, jääb kolme paika kokku 7. Viimase ühiku võtmisel jääb kahte paika 6.
-
-Õige tulemuse järel näed, kui palju on kotis ja kui palju veel puudu. Vali puuduv ressurss, võrdle avatud paikade varusid ja energiakulu ning vajuta sihtkohta alles siis, kui oled valmis teele asuma. Kui sobiv paik on avamata, kasuta soovitatud otsingut. Pärast retke või tarbimist uuenevad varude näidud. Uue tulemustabeli saamiseks käivita päring uuesti.
+Tulemuses on kõik kuus eset. Puuduva varu nupuga saad võrrelda sihtkohti. Ehitamiseks kasutatud materjale pole vaja uuesti koguda.
 
 ## Parve ehitamine ja mängu lõpp
 
@@ -89,7 +91,7 @@ Numbrid vastavad kooliülesande loetelule. Tabel kirjeldab mängija enda kirjuta
 | Materjalid | Võrdleb puuduvate materjalide koguseid ja energiakulu korduvate ridadeta | `DISTINCT` (3) |
 | Kirves | Otsib mustriga `'%kirves'`, sordib energiakulu järgi ja jätab alles esimese rea | `LIKE` (9), `ORDER BY` (10), `LIMIT` (11) |
 | Reisivarud | Valib nimekirja järgi puuduvad reisivarud | `IN` (8) |
-| Varude kokkuvõte | Rühmitab leiud ressursi järgi, loendab leiukohad ja liidab kogused | `GROUP BY` (15), `COUNT` (13), `SUM` (14) |
+| Varude kokkuvõte | Liidab kotis olevad kogused ja loendab vajalikud ühikud | `GROUP BY` (15), `COUNT` (13), `SUM` (14) |
 | Parve ehitamine | Eemaldab ainult ehituseks eraldatud puidu ja köie read | `DELETE` (18) |
 | Parve kontroll | Märgib parve ID-ga 1 merekõlblikuks | `UPDATE` (17) |
 

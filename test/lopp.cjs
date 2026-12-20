@@ -126,7 +126,8 @@ async function test(browser, eatMango) {
     check(el("#trip").textContent.includes("kontrollitud"),"Reisivarude kontroll");
     progress(3);
     click("#searches","Varude kokkuvõte");
-    sql("SELECT r.nimi,COUNT(*),SUM(l.kogus)"+join+"r.id IN (1,2,3,4,7) GROUP BY r.id");
+    sql("SELECT nimi,SUM(kotis),COUNT(*) FROM pakkimine GROUP BY nimi");
+    check(el("#trip").textContent.includes("varud on koos") && !el("#trip button"),"Kõik koos");
     progress(4);
     check(document.body.scrollWidth<=390,"Otsingute laius");
     click("#dock","Alusta ehitamist");
