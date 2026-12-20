@@ -75,9 +75,23 @@ async function test(browser, eatMango) {
       check(el("#dock #bag button") && document.body.scrollWidth<=390,"Reisivarude nupp");
       click("#bag","Söö +3");
       check(el("#dock").textContent.includes("Mango 2/2") && el(".olek").textContent.includes("16 / 20"),"Mango kasutamine");
+      click("#trip","Tagasi");
+      click("#trip","Palmisalu");
+      sql("SELECT r.nimi,l.kogus"+join+"k.id=2");
+      check(el("#mission h2").textContent==="Kogu varusid","Kookospähkleid napib");
+      sql("INSERT INTO seljakott(ressurss_id,kogus) VALUES(3,3),(7,2)");
+      click("#bag","Söö +4");
+      click("#bag","Söö +3");
+      click("#bag","Söö +3");
+      check(el("#mission h2").textContent.includes("Kõik vajalik") &&
+        el("#mission aside").textContent.includes("Puit (ID 1) × 3") &&
+        el("#trip").textContent.includes("Võid randa"),"Üleliigne puit Palmisalus");
+      sql("UPDATE mangija SET energia=3");
+      check(el("#trip button").disabled && el("#trip").textContent.includes("puudu 1"),"Tagasitee energia");
+      sql("UPDATE mangija SET piirkond_id=3");
       sql("UPDATE mangija SET energia=20");
       check(!el("#mission em") && el("#bag button").disabled,"Täis energia");
-      sql("DELETE FROM seljakott WHERE ressurss_id=7; UPDATE mangija SET energia=13");
+      sql("DELETE FROM seljakott WHERE ressurss_id IN (3,7); UPDATE mangija SET energia=13");
       check(!el("#mission em") && !el("#bag button"),"Toit on otsas");
       el("#reset").click();
       await new Promise(resolve=>setTimeout(resolve,10));

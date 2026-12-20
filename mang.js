@@ -298,6 +298,17 @@ function route(from, to, cost, energy, label, container = trip) {
   container.append(button);
 }
 
+function needsLocalStock(id) {
+  const missing = db.exec(`SELECT 1 FROM leiud l
+    JOIN vajadused v USING (ressurss_id)
+    LEFT JOIN seljakott s USING (ressurss_id)
+    WHERE l.piirkond_id=? AND l.kogus>0 AND COALESCE(s.kogus,0)<v.kogus
+    AND (v.otstarve='reis' OR ?=1) LIMIT 1`, [id, Number(phase==="collect")]);
+  if (missing.length) return true;
+  return phase==="collect" && !hasAxe() && db.exec(
+    "SELECT 1 FROM leiud WHERE piirkond_id=? AND ressurss_id=5 AND kogus>0",[id]).length>0;
+}
+
 function showTrip(id, cost, energy, rows) {
   if (id !== 1) {
     mission.innerHTML = `<h2>Mis siin leidub?</h2>
@@ -319,13 +330,19 @@ function showTrip(id, cost, energy, rows) {
         rows.some(row => row.length === 2 && row[0] === name && row[1] === n));
       if (match) surveyed.add(id);
       if (surveyed.has(id)) {
-        mission.innerHTML = `<h2>Kogu varusid</h2>
+        const enough = !needsLocalStock(id);
+        mission.innerHTML = enough ? `<h2>Kõik vajalik on siit kaasas</h2>
+          <p>Siia jäänud varusid pole sul praegu parve ehitamiseks ega merereisiks vaja.</p>
+          <aside></aside>` : `<h2>Kogu varusid</h2>
           <p>Lisa valitud esemed käsuga INSERT tabelisse <code>seljakott</code>.
           Kasuta veerge <code>ressurss_id</code> ja <code>kogus</code>. Mitme eseme lisamiseks eralda ID ja koguse paarid komadega.</p>
           <aside></aside>`;
         mission.querySelector("aside").textContent = local.map(([name,n,key]) =>
           name + " (ID " + key + ") × " + n).join(" · ");
         trip.textContent = "Süüa ja juua saad põgenemisplaani jaotises „Reisivarud“. Jäta reisiks 2 kookospähklit, 2 mangot ja 2 ühikut vett.";
+        if (enough) trip.textContent = energy >= cost
+          ? "Võid randa tagasi minna. Soovi korral saad veel varusid kaasa võtta."
+          : "Tagasiteeks jääb puudu " + (cost-energy) + " energiapunkti. Vaata, kas saad midagi süüa või juua.";
       } else if (rows) {
         trip.textContent = "Kontrolli piirkonda ja vali ainult allesolevate esemete nimed ning kogused.";
       }
