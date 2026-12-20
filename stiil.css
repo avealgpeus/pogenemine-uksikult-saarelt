@@ -1,4 +1,4 @@
-.too.departure #tasks, .too.departure #mission ~ * { display: none }
+.too.departure #tasks, .too.departure + .workspace { display: none }
 * { box-sizing: border-box }
 body { margin: 0; color: #123f42; background: linear-gradient(155deg,#b9f1e7,#fdf5db); min-height: 100vh; font: 16px/1.45 "Segoe UI",sans-serif }
 header { background: #073f44; color: white; border-bottom: 4px solid #ffc954 }
@@ -73,7 +73,15 @@ td,th { padding: 6px 5px; line-height: 1.3; border-radius: 5px; white-space: pre
   td,th { overflow-wrap: anywhere }
 }
 @media (min-width: 901px) {
-  main:has(#results th:nth-child(5)) { grid-template-columns: 1.45fr minmax(435px,1fr) }
+  .rida, main { width: min(97%, 1720px) }
+  main { grid-template-columns: minmax(0,1.18fr) minmax(0,1fr) minmax(0,1.16fr); gap: clamp(10px,1vw,20px) }
+  .too,.plaan { padding: clamp(12px,1.1vw,20px) }
+  .too { overflow-wrap: anywhere }
+  .too.departure { grid-column: 2 / -1 }
+  .workspace { position: sticky; top: 12px }
+  .workspace:has(#results table) { position: static }
+  .olek { font-size: clamp(12px,1vw,16px) }
+  figure b { padding: 3px 6px; font-size: clamp(11px,1vw,15px) }
 }
 [role=alert] { color: #a42c19; background: #ffede6; padding: 10px; overflow-wrap: anywhere }
 .olek div { min-width: 0; overflow-wrap: anywhere }
