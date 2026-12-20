@@ -174,6 +174,8 @@ async function test(browser) {
   }
   await visit("Vrakk",4,5,18);
   await choices.first().click();
+  assert.match(await a.textContent("#mission h2"), /Reisivarud/);
+  await search.nth(1).click();
   assert.deepEqual(await query("SELECT r.nimi,s.kogus FROM seljakott s JOIN ressursid r ON r.id=s.ressurss_id WHERE r.nimi LIKE 'Kir%' LIMIT 1"),["Kirves","1"]);
   assert.match(await a.textContent("#trip"), /õnnestus/);
   await search.nth(2).click();

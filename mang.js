@@ -168,7 +168,12 @@ function showSearch(energy, rows) {
       if (search===3) search=2;
     }
   }
+  const previousCount = completed.size;
   checkDelivery();
+  if (previousCount !== completed.size) {
+    search = completed.size;
+    rows = undefined;
+  }
   const current = searches[search];
   const axeInBag = hasAxe();
   const checkBag = current.title === "Kirves" && axeInBag;
@@ -188,7 +193,17 @@ function showSearch(energy, rows) {
     }
     if (!checkBag && !current.review) for (const [name] of expected) unlocked.add(name);
   }
-  mission.innerHTML = `<h2>${current.title}</h2>
+  if (match && completed.size > previousCount) {
+    // Hoia eelmise päringu tulemus alles, aga ära kontrolli seda uue ülesande vastu.
+    search = completed.size;
+    showSearch(energy);
+    const feedback = current.review ? "Vajalikud kogused on kontrollitud." :
+      checkBag ? "Kontroll õnnestus! Ühest kirvest piisab." :
+      "Otsing õnnestus! Vali sihtkohaks " + expected[0][0] + " ja võta kirves kaasa.";
+    trip.prepend(document.createTextNode(feedback));
+    return;
+  }
+  mission.innerHTML = `<h2>${current.title === "Kirves" ? "Kirve kontroll" : current.title}</h2>
     <div>Vali ülesanded numbrite järjekorras. Tehtud otsinguid saad korrata.</div>
     <p></p>
     <aside>Kasuta ainult leide, mille <code>leiud.kogus &gt; 0</code>.
@@ -248,7 +263,7 @@ function showTasks(id) {
   hint.textContent = count===8 && missing.length
     ? "Enne ehitamist harjuta veel: "+missing.join(", ")+". Käivita vabalt valitud SELECT-päring. Vajadusel vaata allolevaid näiteid."
     : count===8 && beach ? "Kui materjalid ja kirves on olemas, vali põgenemisplaanist „Alusta ehitamist“."
-    : count>=4 && count<8 ? (beach ? (located.has(completed.size) ? "Kogu puuduvad varud ja naase randa." : "Vali järgmine avatud ülesanne.") : "Jätka ülesannetega rannas.") : "";
+    : count>=4 && count<8 ? (beach ? (located.has(completed.size) ? "Kogu puuduvad varud ja naase randa." : "Järgi aktiivse ülesande juhist.") : "Jätka ülesannetega rannas.") : "";
   if (count===8 && missing.length) {
     const examples = [
       ["SELECT DISTINCT nimi FROM piirkonnad WHERE puit >= 2 ORDER BY nimi;",["SELECT","DISTINCT","FROM","WHERE","võrdlus","ORDER BY"]],
@@ -276,7 +291,7 @@ function showTasks(id) {
     item.append(label);
     (n<4?opening:later).append(item);
     if (n<count) item.className="done";
-    if (n===count && !locked) item.setAttribute("aria-current","step");
+    if (selectable && count<8 ? i===search : n===count && !locked) item.setAttribute("aria-current","step");
     if (!selectable) return;
     const detail=document.createElement("span");
     detail.textContent=i===1 && hasAxe() ? "Kirves olemas" : searches[i].goal;

@@ -113,18 +113,25 @@ async function test(browser, eatMango) {
     check(document.querySelectorAll("#searches button").length===1,"Kirves enne koju jõudmist");
     collect("Vrakk",4,"(1,1),(2,2),(5,1)");
     progress(1);
-    click("#searches","Kirve kontroll");
+    function active(name) {
+      check(el("#searches [aria-current][aria-pressed=true]")?.textContent.includes(name) &&
+        el("#mission h2").textContent===name,"Aktiivne ülesanne "+name);
+    }
+    active("Kirve kontroll");
     sql("SELECT r.nimi,s.kogus FROM seljakott s JOIN ressursid r ON r.id=s.ressurss_id WHERE r.nimi LIKE 'Kir%' LIMIT 1");
     check(el("#searches").textContent.includes("Kirves olemas"),"Kirves olemas");
     progress(2);
-    click("#searches","Reisivarud");
+    active("Reisivarud");
+    check(el("#trip").textContent.includes("Kontroll õnnestus") && el("#results td").textContent==="Kirves","Kirve tagasiside");
     check(el("#searches").textContent.includes("Leia joogivett"),"Ainult joogivesi");
     sql("SELECT k.nimi,l.kogus,k.energiakulu"+join+"r.nimi IN ('Joogivesi') ORDER BY 3");
     progress(2);
     check(document.querySelectorAll("#searches button").length===3,"Kokkuvõte lukus");
     collect("Allikas",5,"(4,2)");
     progress(3);
+    active("Varude kokkuvõte");
     click("#searches","Reisivarud");
+    active("Reisivarud");
     sql("SELECT r.nimi,v.kogus FROM vajadused v JOIN ressursid r ON r.id=v.ressurss_id WHERE v.otstarve='reis'");
     check(el("#trip").textContent.includes("kontrollitud"),"Reisivarude kontroll");
     progress(3);
@@ -208,6 +215,9 @@ async function test(browser, eatMango) {
     progress(0);
     click("#trip","Tagasi");
     progress(1);
+    active("Kirve kontroll");
+    click("#searches","Materjalid");
+    active("Materjalid");
     check(el("#mission p").textContent.includes("Kontrolli"),"Materjalid koos");
     sql("SELECT r.nimi,v.kogus FROM vajadused v JOIN ressursid r ON r.id=v.ressurss_id WHERE v.otstarve='ehitus'");
     check(el("#trip").textContent.includes("kontrollitud"),"Ehituskoguste kontroll");
