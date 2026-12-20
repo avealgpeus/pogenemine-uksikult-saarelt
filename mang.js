@@ -57,8 +57,8 @@ const searches = [
   {
     title: "Reisivarud",
     goal: "Leia toit ja joogivesi",
-    task: "Leia IN-loendi abil joogivesi ja kookospähklid. Näita paiga nime, eseme nime ja allesolevat kogust.",
-    sql: "SELECT k.nimi,r.nimi,l.kogus" + sources + "r.nimi IN ('Joogivesi','Kookospähkel')"
+    task: "Leia IN-loendi abil joogivesi, mangod ja kookospähklid. Näita paiga nime, eseme nime ja allesolevat kogust.",
+    sql: "SELECT k.nimi,r.nimi,l.kogus" + sources + "r.nimi IN ('Joogivesi','Kookospähkel','Mango')"
   },
   summary
 ];
@@ -142,7 +142,7 @@ function showSearch(energy, rows) {
     <br><code>ressursid.id = leiud.ressurss_id</code>
     <br>Paik <code>kohad.nimi</code>, hind <code>kohad.energiakulu</code>,
     ese <code>ressursid.nimi</code>.
-    <br>Varude nimed on Puit, Köis, Joogivesi ja Kookospähkel.</aside>`;
+    <br>Varude nimed on Puit, Köis, Joogivesi, Mango ja Kookospähkel.</aside>`;
   const axeInBag = hasAxe();
   const task = mission.querySelector("p");
   task.textContent = current.task;
@@ -287,7 +287,7 @@ function showTrip(id, cost, energy, rows) {
           <aside></aside>`;
         mission.querySelector("aside").textContent = local.map(([name,n,key]) =>
           name + " (ID " + key + ") × " + n).join(" · ");
-        trip.textContent = "Varud leitud! Seljakotis saad süüa ja juua. Jäta reisiks 2 kookospähklit ja 2 ühikut vett.";
+        trip.textContent = "Varud leitud! Seljakotis saad süüa ja juua. Jäta reisiks 2 kookospähklit, 2 mangot ja 2 ühikut vett.";
       } else if (rows) {
         trip.textContent = "Kontrolli piirkonda ja vali ainult allesolevate esemete nimed ning kogused.";
       }
@@ -338,18 +338,18 @@ function showDock(id, energy, cost, ready) {
     COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=3),0),
     COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=4),0),
     COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=7),0),
-    COUNT(*) FILTER(WHERE ressurss_id IN (3,4) AND pardal=1 AND kogus>=2),
+    COUNT(*) FILTER(WHERE ressurss_id IN (3,4,7) AND pardal=1 AND kogus>=2),
     COUNT(*) FILTER(WHERE ressurss_id IN (3,4,7) AND pardal=0) FROM seljakott`)[0].values;
   const materials = wood>=4 && rope>=2;
   const axe = hasAxe();
-  const supplies = food>=2 && water>=2;
+  const supplies = food>=2 && water>=2 && mango>=2;
   const built = phase === "ready" && ready;
   const building = phase === "delete" || phase === "update";
   const beach = id === 1;
   const localFood = db.exec("SELECT 1 FROM leiud WHERE piirkond_id=? AND kogus>0 AND ressurss_id IN (3,4,7)",[id]).length;
   const canTravel = beach ? db.exec(`SELECT nimi FROM kohad WHERE id<>1 AND energiakulu<=?`,[energy])[0]?.values
     .some(([name])=>unlocked.has(name) || (!trips && name==="Palmisalu") ||
-      (trips && db.exec("SELECT 1 FROM leiud JOIN kohad ON kohad.id=piirkond_id WHERE nimi=? AND kogus>0 AND ressurss_id IN (1,2,3,4,5,6)",[name]).length)) : energy >= cost;
+      (trips && db.exec("SELECT 1 FROM leiud JOIN kohad ON kohad.id=piirkond_id WHERE nimi=? AND kogus>0 AND ressurss_id IN (1,2,3,4,5,6,7)",[name]).length)) : energy >= cost;
   if (!canTravel && !fuel && !localFood && !(beach && supplies && ((materials && axe) || phase === "update" || built))) {
     finish(false);
     return;
@@ -372,7 +372,7 @@ function showDock(id, energy, cost, ready) {
   line(built ? "🛶 Parv on valmis" : phase==="update" ? "Materjalid kasutatud" :
     amount("Puit",wood,4)+" · "+amount("Köis",rope,2));
   line(amount("Kookospähkel",food,2)+" · "+amount("Joogivesi",water,2));
-  line("Mango × "+mango+" · Üks mango annab +3 energiat.");
+  line(amount("Mango",mango,2)+" · Söömine annab kuni 3 energiapunkti.");
   if (phase==="collect" || building) {
     line(axe ? "Kirves on seljakotis ✓" : "Puidu töötlemiseks on vaja üht kivi- või raudkirvest.");
     if (!axe && !beach && db.exec("SELECT 1 FROM leiud WHERE piirkond_id=? AND ressurss_id IN (5,6) AND kogus>0",[id]).length) {
@@ -405,13 +405,13 @@ function showDock(id, energy, cost, ready) {
   else if (completed.size < searches.length) {
     line("Enne väljasõitu lõpeta rannas otsingud "+searches.filter((_,i)=>!completed.has(i)).map(s=>s.title).join(", ")+".");
   }
-  else if (loaded!==2) action("Laadi reisivarud pardale",()=>{
-    db.run("UPDATE seljakott SET pardal=1 WHERE ressurss_id IN (3,4)");
+  else if (loaded!==3) action("Laadi reisivarud pardale",()=>{
+    db.run("UPDATE seljakott SET pardal=1 WHERE ressurss_id IN (3,4,7)");
     results.textContent=empty;
     refresh();
   });
   else {
-    line("Pardal · "+food+" kookospähklit ja "+water+" ühikut vett");
+    line("Pardal · "+food+" kookospähklit, "+mango+" mangot ja "+water+" ühikut vett");
     action("Asu merele",()=>finish(true));
     action("Tõsta varud tagasi kotti",()=>{ db.run("UPDATE seljakott SET pardal=0"); refresh(); });
   }

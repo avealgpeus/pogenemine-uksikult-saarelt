@@ -25,5 +25,5 @@ INSERT INTO leiud (piirkond_id, ressurss_id, kogus) VALUES
 
 INSERT INTO vajadused (otstarve, ressurss_id, kogus) VALUES
     ('ehitus',1,4), ('ehitus',2,2),
-    ('reis',3,2), ('reis',4,2);
+    ('reis',3,2), ('reis',4,2), ('reis',7,2);
 COMMIT;

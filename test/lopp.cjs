@@ -2,11 +2,11 @@
 const {chromium} = require("playwright");
 const {pathToFileURL} = require("node:url");
 
-async function test(browser) {
+async function test(browser, eatMango) {
   const page = await browser.newPage({viewport:{width:390,height:840}});
   await page.goto(new URL("../index.html",pathToFileURL(__filename)).href);
   await page.waitForSelector("#run:enabled");
-  await page.evaluate(async () => {
+  await page.evaluate(async eatMango => {
     const el = selector => document.querySelector(selector);
     function check(ok,reason) {
       if (!ok) throw Error(reason+" / "+el("#dock").innerText+" / "+el("#trip").innerText);
@@ -40,7 +40,7 @@ async function test(browser) {
     }
     sql("UPDATE parv SET merekolblik=1",true);
     sql(first);
-    collect("Palmisalu",2,"(1,3),(3,2)");
+    collect("Palmisalu",2,"(1,3),(3,2),(7,2)");
     const progress=n=>check(el("#progress").textContent.endsWith(n+"/4"),"Edenemine "+n);
     progress(0);
     check(!el("#dock button"),"Materjale napib");
@@ -57,26 +57,36 @@ async function test(browser) {
     check(el("#searches").textContent.includes("Kirves olemas ✓"),"Raudkirves olemas");
     progress(2);
     click("#searches","Reisivarud");
-    sql("SELECT k.nimi,r.nimi,l.kogus"+join+"r.nimi IN ('Joogivesi','Kookospähkel')");
+    sql("SELECT k.nimi,r.nimi,l.kogus"+join+"r.nimi IN ('Joogivesi','Kookospähkel','Mango')");
     collect("Allikas",5,"(4,2)");
     progress(3);
     click("#searches","Varude kokkuvõte");
-    sql("SELECT r.nimi,COUNT(*),SUM(l.kogus)"+join+"r.id IN (1,2,3,4) GROUP BY r.id");
+    sql("SELECT r.nimi,COUNT(*),SUM(l.kogus)"+join+"r.id IN (1,2,3,4,7) GROUP BY r.id");
     progress(4);
     check(document.body.scrollWidth<=390,"Otsingute laius");
     click("#dock","Alusta ehitamist");
     sql("DELETE FROM seljakott",true);
     sql("DELETE FROM seljakott WHERE ressurss_id=1",true);
-    check(sql("SELECT sum(kogus) FROM seljakott")==="11","Vale kustutamine");
+    check(sql("SELECT sum(kogus) FROM seljakott")==="13","Vale kustutamine");
     sql("DELETE FROM seljakott WHERE ressurss_id IN (1,2)");
     sql("UPDATE parv SET merekolblik=1 WHERE id=2",true);
     sql("UPDATE parv SET merekolblik=1 WHERE id=1");
-    check(sql("SELECT sum(kogus) FROM seljakott")==="5","Varude säilimine");
+    check(sql("SELECT sum(kogus) FROM seljakott")==="7","Varude säilimine");
     check(sql("SELECT kogus FROM seljakott WHERE ressurss_id=6")==="1","Raudkirves säilib");
+    if (eatMango) {
+      click("#bag","Söö +3");
+      check(el("#dock").textContent.includes("Mango 1/2 (puudu 1)"),"Üks mango puudu");
+      check(!el("#dock button"),"Ühe mangoga ei saa laadida ega väljuda");
+      return;
+    }
+    check(el("#dock").textContent.includes("Mango 2/2 ✓"),"Mango kogus");
     click("#dock","Laadi");
+    check(el("#bag").textContent.includes("Mango × 2 · pardal"),"Mangod pardal");
     check(!el("#bag button"),"Pardal olevat toitu ei tohi süüa");
     click("#dock","Tõsta");
+    check(!el("#bag").textContent.includes("pardal"),"Kõik varud on kotis");
     check(el("#bag button") && !el("#dock").textContent.includes("Asu merele"),"Varud kotis");
+    check(el("#dock").textContent.includes("Mango 2/2 ✓"),"Mango kogus");
     click("#dock","Laadi");
     check(document.body.scrollWidth<=390,"Mobiilivaate laius");
     click("#dock","Asu merele");
@@ -118,10 +128,10 @@ async function test(browser) {
     sql("DELETE FROM seljakott WHERE ressurss_id<3");
     sql("UPDATE parv SET merekolblik=1 WHERE id IN (1)");
     check(sql("SELECT kogus FROM seljakott ORDER BY ressurss_id")==="1,1,2,2,1","Materjalide ülejääk ja kivikirves");
-  });
-  console.log("Võit, kaotus, lähtestamine ja ülejäägid kontrollitud.");
+  }, eatMango);
+  console.log(eatMango ? "Üks mango ei luba väljuda." : "Võit, kaotus, lähtestamine ja ülejäägid kontrollitud.");
 }
 
 chromium.launch({channel:"chrome"}).then(async browser=>{
-  try { await test(browser); } finally { await browser.close(); }
+  try { await test(browser,true); await test(browser,false); } finally { await browser.close(); }
 });

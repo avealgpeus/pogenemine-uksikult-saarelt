@@ -4,7 +4,7 @@
 
 Pärast laevahukku ärkad liivarannal. Vrakist on alles vaid mõni laud ja rebenenud puri. Et saarelt pääseda, pead koguma puitu ja köit, ehitama rannas parve ning varuma merereisiks toitu ja joogivett.
 
-Alustad rannas 20 energiapunkti ja tühja seljakotiga. Parve jaoks vajad **4 ühikut puitu, 2 köit ja 1 kirvest**. Merereisiks jäta alles **2 kookospähklit ja 2 ühikut joogivett**.
+Alustad rannas 20 energiapunkti ja tühja seljakotiga. Parve jaoks vajad **4 ühikut puitu, 2 köit ja 1 kirvest**. Merereisiks jäta alles **2 kookospähklit, 2 mangot ja 2 ühikut joogivett**.
 
 Igal brauserivahelehel on oma mänguseis. **Lehe värskendamine või „Alusta uuesti“ kustutab selle vahelehe edenemise.**
 
@@ -16,7 +16,7 @@ Igal brauserivahelehel on oma mänguseis. **Lehe värskendamine või „Alusta u
 4. Kui päringu tulemus vastab ülesandele, ilmuvad tabeli alla sihtkohad. Võrdle puidu kogust ja teekonna hinda. Sihtkoha nupule vajutades liigud kohe kohale. Jäta energiat ka tagasisõiduks!
 5. Ühenda kohapeal `leiud.ressurss_id` ja `ressursid.id` käsuga `INNER JOIN … ON`. Vali eseme nimi ja kogus. Piira tulemused tingimusega `WHERE` praeguse piirkonna leidudega, mille kogus on positiivne.
 6. Õige tulemuse järel näed esemete ID-sid. Näiteks Palmisalus saad võtta kaks ühikut puitu käsuga `INSERT INTO seljakott (ressurss_id, kogus) VALUES (1, 2);`. Kolmest ühikust jääb kohapeale üks. Uus INSERT liidab koguse olemasolevale varule. Kui soovitud kogust pole, jääb kogu käsk täitmata.
-7. Seljakotis kulutab **Söö** või **Joo** ühe ühiku. Mango annab 3, kookospähkel 4 ja joogivesi 2 energiapunkti. Üle 20 punkti energiat koguda ei saa. Täis energiaga on nupp lukus. Hoia merereisiks kaks kookospähklit ja kaks ühikut joogivett.
+7. Seljakotis kulutab **Söö** või **Joo** ühe ühiku. Mango annab 3, kookospähkel 4 ja joogivesi 2 energiapunkti. Üle 20 punkti energiat koguda ei saa. Täis energiaga on nupp lukus. Hoia merereisiks kaks kookospähklit, kaks mangot ja kaks ühikut joogivett.
 8. **Tagasi randa** kulutab sama palju energiat kui minek. Kaasa võetud esemed jäävad seljakotti.
 
 ## SQL-i automaatne täiendamine
@@ -49,7 +49,7 @@ Esimeselt retkelt randa naastes näed nelja uurimisülesannet. **Enne põgenemis
 
 - **Materjalid** – leia kordusteta paigad, kus leidub veel puitu või köit. Vrakk pakub mõlemat. Koopast saab köit.
 - **Kirves** – leia väikseima energiakuluga paik, kus on veel kirves. Mine sinna ja lisa kirves käsuga `INSERT` seljakotti. Puidu töötlemiseks sobib nii kivi- kui ka raudkirves. Ühest piisab.
-- **Reisivarud** – võrdle joogivee ja kookospähklite allesolevaid koguseid eri paikades. Allikal saad vett juua või selle randa viia.
+- **Reisivarud** – võrdle joogivee, mangode ja kookospähklite allesolevaid koguseid eri paikades. Allikal saad vett juua või selle randa viia.
 - **Varude kokkuvõte** – arvuta, milliseid varusid saarel veel leidub. Vali puuduva eseme järgi järgmine sihtkoht.
 
 Sihtkoha nupul on ühe otsa hind. Vrakil käimine kulutab edasi-tagasi 4, Allikal 6 ja Koopas 10 energiapunkti. Kui tagasiteeks energiat napib, vaata enne lahkumist, kas saad seljakotist midagi süüa või juua.
@@ -69,7 +69,7 @@ Näiteks on alguses kolmes paigas kokku 9 ühikut puitu. Kui võtad Palmisalust 
 1. Too randa vähemalt 4 ühikut puitu, 2 köit ja üks kirves. Vali kaardi all **Alusta ehitamist**. Mäng eraldab täpse koguse materjale ja hoiab ülejäägi ehituse ajal kõrvale. Kirves jääb pärast ehitamist seljakotti.
 2. Eemalda käsuga `DELETE` tabelist `seljakott` ainult puidu ja köie read. Kasuta veergu `ressurss_id`. Puidu ID on 1 ja köie ID 2. Liiga laia käsu korral saad varusid kaotamata uuesti proovida.
 3. Käivita eraldi `UPDATE`, mis seab tabelis `parv` rea `id = 1` veeru `merekolblik` väärtuseks 1. Ehituse ajal kontrollib mäng muudatusi andmebaasi koopias. Ainult nõutud muudatus kandub mängu üle.
-4. Lõpeta kõik neli rannaotsingut. Linnuke näitab, millised on tehtud. Kogu vähemalt 2 kookospähklit ja 2 ühikut joogivett. Vali rannas **Laadi reisivarud pardale**. Pardale lähevad kõik kaasas olevad kookospähklid ja kogu joogivesi. Nende kasutamiseks tuleb need esmalt tagasi kotti tõsta.
+4. Lõpeta kõik neli rannaotsingut. Linnuke näitab, millised on tehtud. Kogu vähemalt 2 kookospähklit, 2 mangot ja 2 ühikut joogivett. Vali rannas **Laadi reisivarud pardale**. Pardale lähevad kõik kaasas olevad kookospähklid, mangod ja kogu joogivesi. Nende kasutamiseks tuleb need esmalt tagasi kotti tõsta.
 5. Kontrolli pardal olevaid koguseid ja vali **Asu merele**. Ehitamine ega merele asumine ei kuluta energiat.
 
 - **Võidad**, kui parv on valmis, nõutud kogus toitu ja joogivett on pardal ning valid **Asu merele**.
@@ -87,7 +87,7 @@ Numbrid vastavad kooliülesande loetelule. Tabel kirjeldab mängija enda kirjuta
 | Seljakott | Lisab leitud eseme ID ja koguse tabelisse `seljakott` | `INSERT` (16) |
 | Materjalid | Leiab puidu või köiega paigad, kuvades iga paiga ühe korra | `DISTINCT` (3), `OR` (7) |
 | Kirves | Otsib mustriga `'%kirves'`, sordib energiakulu järgi ja jätab alles esimese rea | `LIKE` (9), `ORDER BY` (10), `LIMIT` (11) |
-| Reisivarud | Valib nimekirja järgi joogivee ja kookospähklid | `IN` (8) |
+| Reisivarud | Valib nimekirja järgi joogivee, mangod ja kookospähklid | `IN` (8) |
 | Varude kokkuvõte | Rühmitab leiud ressursi järgi, loendab leiukohad ja liidab kogused | `GROUP BY` (15), `COUNT` (13), `SUM` (14) |
 | Parve ehitamine | Eemaldab ainult ehituseks eraldatud puidu ja köie read | `DELETE` (18) |
 | Parve kontroll | Märgib parve ID-ga 1 merekõlblikuks | `UPDATE` (17) |

@@ -41,7 +41,7 @@ async function test(browser) {
   await query(report.replace("SUM(kogus)", "COUNT(*)"));
   assert.match(await a.textContent("#trip"), /liida/);
   assert.equal(await choices.count(),0);
-  assert.deepEqual(await query(report),["Joogivesi","1","4","Kookospähkel","1","3","Köis","2","5","Puit","3","9"]);
+  assert.deepEqual(await query(report),["Joogivesi","1","4","Kookospähkel","1","3","Köis","2","5","Mango","3","6","Puit","3","9"]);
   await choices.filter({hasText:"Joogivesi"}).click();
   assert.match(await a.textContent("#routes"), /Reisivarud/);
   await choices.filter({hasText:"Puit"}).click();
@@ -90,11 +90,11 @@ async function test(browser) {
   await query("SELECT r.nimi AS ese,l.kogus AS arv FROM ressursid r INNER JOIN leiud l ON l.ressurss_id=r.id WHERE l.piirkond_id=2 AND l.kogus>0 ORDER BY 1 DESC");
   assert.match(await a.textContent("#mission"), /Kogu varusid/);
   const bag = a.locator("#bag");
-  assert.match(await a.textContent("#dock"), /Mango × 0 · Üks mango annab \+3 energiat/);
+  assert.match(await a.textContent("#dock"), /Mango 0\/2 .*puudu 2/);
   await query("INSERT INTO seljakott(ressurss_id,kogus) VALUES(7,1)");
-  assert.match(await a.textContent("#dock"), /Mango × 1/);
+  assert.match(await a.textContent("#dock"), /Mango 1\/2 .*puudu 1/);
   await bag.locator("button").click();
-  assert.match(await a.textContent("#dock"), /Mango × 0/);
+  assert.match(await a.textContent("#dock"), /Mango 0\/2/);
   assert.equal(await energy.textContent(),"19 / 20");
   assert.equal(await bag.textContent(),"");
   await query("INSERT INTO seljakott VALUES(1,2,0)");
@@ -148,7 +148,7 @@ async function test(browser) {
   assert.deepEqual(await query(axe),["Koobas","Kivikirves","5"]);
   assert.match(await a.textContent("#trip"), /õnnestus/);
   await search.nth(2).click();
-  await query("SELECT k.nimi,r.nimi,l.kogus"+join+"r.nimi IN ('Kookospähkel','Joogivesi')");
+  await query("SELECT k.nimi,r.nimi,l.kogus"+join+"r.nimi IN ('Kookospähkel','Joogivesi','Mango')");
   await visit("Allikas",5,4,13);
   await bag.getByText(/Joo/).click();
   assert.equal(await energy.textContent(),"15 / 20");
@@ -167,7 +167,7 @@ async function test(browser) {
   assert.deepEqual(await query("SELECT kogus FROM leiud WHERE piirkond_id=2 ORDER BY ressurss_id"),["3","3","2"]);
   assert.deepEqual(await query("SELECT energia,piirkond_id,merekolblik,(SELECT count(*) FROM seljakott) FROM mangija CROSS JOIN parv"), ["20","1","0","0"]);
   assert.equal(await a.evaluate(() => document.body.scrollWidth), 390);
-  await b.route("**/algseis.js", route => route.abort());
+  await b.route("**/algseis.js*", route => route.abort());
   await b.reload();
   assert.match(await b.textContent('[role="status"]'), /ebaõnnestus/);
   assert.equal(await b.isDisabled("#run"), true);
