@@ -4,7 +4,7 @@
 
 Pärast laevahukku ärkad liivarannal. Vrakist on alles vaid mõni laud ja rebenenud puri. Et saarelt pääseda, pead koguma puitu ja köit, ehitama rannas parve ning varuma merereisiks toitu ja joogivett.
 
-Alustad rannas 20 energiapunkti ja tühja seljakotiga. Parve jaoks vajad **4 ühikut puitu ja 2 köit**. Merereisiks jäta alles **2 kookospähklit ja 2 ühikut joogivett**.
+Alustad rannas 20 energiapunkti ja tühja seljakotiga. Parve jaoks vajad **4 ühikut puitu, 2 köit ja 1 kirvest**. Merereisiks jäta alles **2 kookospähklit ja 2 ühikut joogivett**.
 
 Igal brauserivahelehel on oma mänguseis. **Lehe värskendamine või „Alusta uuesti“ kustutab selle vahelehe edenemise.**
 
@@ -45,10 +45,10 @@ Palmisalus käimine maksab edasi-tagasi 8 punkti. Randa jõudes jääb sul alles
 
 ## Uued retked
 
-Esimeselt retkelt randa naastes vali otsing. Kirjuta päring ülesandes antud veergude järjekorras. Mäng võrdleb tulemusi praeguste varudega ja märgib õnnestunud otsingu linnukesega. Leitud paigad jäävad avatuks ka pärast varude lõppemist. Uuesti alustades tuleb sihtkohad uuesti leida.
+Esimeselt retkelt randa naastes näed nelja uurimisülesannet. **Enne põgenemist lahenda kõik neli vabalt valitud järjekorras.** Võid vahepeal retkedel käia. Linnuke näitab lahendatud ülesannet ja loendur näitab, mitu ülesannet neljast on tehtud. Korduv päring loendurit ei suurenda. Leitud paigad jäävad avatuks ka pärast varude lõppemist. Uuesti alustades tuleb sihtkohad uuesti leida.
 
 - **Materjalid** – leia kordusteta paigad, kus leidub veel puitu või köit. Vrakk pakub mõlemat. Koopast saab köit.
-- **Kirves** – leia väikseima energiakuluga paik, kus on veel kirves. Kui oled Vrakilt raudkirve ära toonud, tasub sama päringut korrata.
+- **Kirves** – leia väikseima energiakuluga paik, kus on veel kirves. Mine sinna ja lisa kirves käsuga `INSERT` seljakotti. Puidu töötlemiseks sobib nii kivi- kui ka raudkirves. Ühest piisab.
 - **Reisivarud** – võrdle joogivee ja kookospähklite allesolevaid koguseid eri paikades. Allikal saad vett juua või selle randa viia.
 - **Varude kokkuvõte** – arvuta, milliseid varusid saarel veel leidub. Vali puuduva eseme järgi järgmine sihtkoht.
 
@@ -66,7 +66,7 @@ Näiteks on alguses kolmes paigas kokku 9 ühikut puitu. Kui võtad Palmisalust 
 
 ## Parve ehitamine ja mängu lõpp
 
-1. Too randa vähemalt 4 ühikut puitu ja 2 köit. Vali kaardi all **Alusta ehitamist**. Mäng eraldab täpse koguse ja hoiab ülejäägi ehituse ajal kõrvale.
+1. Too randa vähemalt 4 ühikut puitu, 2 köit ja üks kirves. Vali kaardi all **Alusta ehitamist**. Mäng eraldab täpse koguse materjale ja hoiab ülejäägi ehituse ajal kõrvale. Kirves jääb pärast ehitamist seljakotti.
 2. Eemalda käsuga `DELETE` tabelist `seljakott` ainult puidu ja köie read. Kasuta veergu `ressurss_id`. Puidu ID on 1 ja köie ID 2. Liiga laia käsu korral saad varusid kaotamata uuesti proovida.
 3. Käivita eraldi `UPDATE`, mis seab tabelis `parv` rea `id = 1` veeru `merekolblik` väärtuseks 1. Ehituse ajal kontrollib mäng muudatusi andmebaasi koopias. Ainult nõutud muudatus kandub mängu üle.
 4. Lõpeta kõik neli rannaotsingut. Linnuke näitab, millised on tehtud. Kogu vähemalt 2 kookospähklit ja 2 ühikut joogivett. Vali rannas **Laadi reisivarud pardale**. Pardale lähevad kõik kaasas olevad kookospähklid ja kogu joogivesi. Nende kasutamiseks tuleb need esmalt tagasi kotti tõsta.

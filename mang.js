@@ -30,7 +30,8 @@ const sources = ` FROM kohad k JOIN leiud l ON k.id=l.piirkond_id
   JOIN ressursid r ON r.id=l.ressurss_id WHERE l.kogus>0 AND `;
 const summary = {
   title: "Varude kokkuvõte",
-  task: "Rühmita põgenemiseks vajalikud varud GROUP BY abil. Näita ressursi nime, positiivse varuga leiukohtade arvu (COUNT) ja kogust kokku (SUM). Seljakoti sisu ära liida.",
+  goal: "Võrdle allesolevaid koguseid",
+  task: "Rühmita tabelis vajadused olevad ressursid GROUP BY abil. Näita ressursi nime, positiivse varuga leiukohtade arvu (COUNT) ja kogust kokku (SUM). Seljakoti sisu ära liida. Kirvest kontrollitakse eraldi.",
   sql: `SELECT r.nimi, COUNT(l.piirkond_id), COALESCE(SUM(l.kogus),0),
                r.id, v.vaja, COALESCE(s.kogus,0), r.liik
         FROM (SELECT ressurss_id, SUM(kogus) vaja FROM vajadused GROUP BY ressurss_id) v
@@ -42,17 +43,20 @@ const summary = {
 const searches = [
   {
     title: "Materjalid",
+    goal: "Leia puitu ja köit",
     task: "Leia puitu või köit pakkuvate paikade nimed kordusteta. Kasuta DISTINCT ja OR. Pane OR-tingimused sulgudesse.",
     sql: "SELECT DISTINCT k.nimi" + sources + "(r.nimi='Puit' OR r.nimi='Köis')"
   },
   {
     title: "Kirves",
-    task: "Leia väikseima energiakuluga paik, kus leidub kirves. Näita paiga nime, eseme nime ja energiakulu. Kasuta LIKE mustrit '%kirves', ORDER BY ja LIMIT.",
+    goal: "Leia tööriist puidu töötlemiseks",
+    task: "Leia väikseima energiakuluga paik, kus leidub kirves. Näita paiga nime, eseme nime ja energiakulu. Kasuta LIKE mustrit '%kirves', ORDER BY ja LIMIT. Parve jaoks võta kohapeal seljakotti üks kivi- või raudkirves.",
     sql: "SELECT k.nimi,r.nimi,k.energiakulu" + sources +
       "r.nimi LIKE '%kirves' ORDER BY k.energiakulu LIMIT 1"
   },
   {
     title: "Reisivarud",
+    goal: "Leia toit ja joogivesi",
     task: "Leia IN-loendi abil joogivesi ja kookospähklid. Näita paiga nime, eseme nime ja allesolevat kogust.",
     sql: "SELECT k.nimi,r.nimi,l.kogus" + sources + "r.nimi IN ('Joogivesi','Kookospähkel')"
   },
@@ -85,7 +89,6 @@ function showSummary(stock, rows, energy) {
       return;
     }
     completed.add(search);
-    mission.querySelector('[aria-pressed=true]').textContent = "✓ " + summary.title;
   }
   if (!completed.has(search)) return;
   trip.textContent = "Kokkuvõte valmis. Vali puuduv varu, et võrrelda sihtkohti.";
@@ -113,7 +116,9 @@ function showSummary(stock, rows, energy) {
     };
     trip.append(button);
   }
-  if (!missing) routes.textContent = "Kõik põgenemiseks vajalikud varud on koos.";
+  if (!missing) routes.textContent = phase==="collect" && !hasAxe()
+    ? "Varud on koos. Puidu töötlemiseks on veel vaja kirvest."
+    : "Kõik põgenemiseks vajalikud varud on koos.";
   trip.append(routes);
 }
 
@@ -129,6 +134,8 @@ function showSearch(energy, rows) {
     for (const [name] of expected) unlocked.add(name);
   }
   mission.innerHTML = `<h2>Planeeri järgmine retk</h2>
+    <div>Enne põgenemist lahenda kõik neli rannaülesannet. Vali ise nende järjekord. Retkede vahel saad siin jätkata.</div>
+    <strong id="progress" role="status"></strong>
     <div id="searches"></div><p></p>
     <aside>Kasuta ainult leide, mille <code>leiud.kogus &gt; 0</code>.
     <br><code>kohad.id = leiud.piirkond_id</code>
@@ -137,9 +144,13 @@ function showSearch(energy, rows) {
     ese <code>ressursid.nimi</code>.
     <br>Varude nimed on Puit, Köis, Joogivesi ja Kookospähkel.</aside>`;
   mission.querySelector("p").textContent = current.task;
-  searches.forEach(({title}, i) => {
+  searches.forEach(({title,goal}, i) => {
     const button = document.createElement("button");
-    button.textContent = (completed.has(i) ? "✓ " : "") + title;
+    const name = document.createElement("span");
+    name.textContent = title;
+    const detail = document.createElement("span");
+    detail.textContent = goal;
+    button.append(name,detail);
     button.setAttribute("aria-pressed", i === search);
     button.onclick = () => {
       search = i;
@@ -150,9 +161,16 @@ function showSearch(energy, rows) {
     };
     mission.querySelector("#searches").append(button);
   });
-  if (current === summary) return showSummary(expected, rows, energy);
+  if (current === summary) showSummary(expected, rows, energy);
+  mission.querySelector("#progress").textContent = "Ülesannete edenemine " + completed.size + "/" + searches.length;
+  const buttons = mission.querySelectorAll("#searches button");
+  for (const i of completed) buttons[i].firstChild.prepend("✓ ");
+  if (current === summary) return;
   if (match) {
     trip.textContent = "Otsing õnnestus! Uusi sihtkohti – " + (unlocked.size - before) + ".";
+    if (current.title==="Kirves" && !hasAxe() && phase==="collect" && expected.length) {
+      trip.textContent += " Kirves ootab sind veel leiukohas. Vali " + expected[0][0] + " ja lisa kirves seal käsuga INSERT seljakotti.";
+    }
   } else if (rows) {
     trip.textContent = "Kontrolli veergude järjekorda, kordusi ja allesolevaid koguseid.";
   }
@@ -300,6 +318,11 @@ function finish(won) {
   ending.showModal();
 }
 
+function hasAxe() {
+  return db.exec(`SELECT 1 FROM seljakott s JOIN ressursid r ON r.id=s.ressurss_id
+    WHERE r.nimi IN ('Kivikirves','Raudkirves') AND s.kogus>0 AND s.pardal=0`).length > 0;
+}
+
 function showDock(id, energy, cost, ready) {
   const [[wood,rope,food,water,loaded,fuel]] = db.exec(`SELECT
     COALESCE(SUM(kogus) FILTER(WHERE ressurss_id=1),0),
@@ -309,6 +332,7 @@ function showDock(id, energy, cost, ready) {
     COUNT(*) FILTER(WHERE ressurss_id IN (3,4) AND pardal=1 AND kogus>=2),
     COUNT(*) FILTER(WHERE ressurss_id IN (3,4,7) AND pardal=0) FROM seljakott`)[0].values;
   const materials = wood>=4 && rope>=2;
+  const axe = hasAxe();
   const supplies = food>=2 && water>=2;
   const built = phase === "ready" && ready;
   const building = phase === "delete" || phase === "update";
@@ -317,7 +341,7 @@ function showDock(id, energy, cost, ready) {
   const canTravel = beach ? db.exec(`SELECT nimi FROM kohad WHERE id<>1 AND energiakulu<=?`,[energy])[0]?.values
     .some(([name])=>unlocked.has(name) || (!trips && name==="Palmisalu") ||
       (trips && db.exec("SELECT 1 FROM leiud JOIN kohad ON kohad.id=piirkond_id WHERE nimi=? AND kogus>0 AND ressurss_id IN (1,2,3,4,5,6)",[name]).length)) : energy >= cost;
-  if (!canTravel && !fuel && !localFood && !(beach && supplies && (materials || phase !== "collect"))) {
+  if (!canTravel && !fuel && !localFood && !(beach && supplies && ((materials && axe) || phase === "update" || built))) {
     finish(false);
     return;
   }
@@ -339,11 +363,17 @@ function showDock(id, energy, cost, ready) {
   line(built ? "🛶 Parv on valmis" : phase==="update" ? "Materjalid kasutatud" :
     amount("Puit",wood,4)+" · "+amount("Köis",rope,2));
   line(amount("Kookospähkel",food,2)+" · "+amount("Joogivesi",water,2));
+  if (phase==="collect" || building) {
+    line(axe ? "Kirves on seljakotis ✓" : "Puidu töötlemiseks on vaja üht kivi- või raudkirvest.");
+    if (!axe && !beach && db.exec("SELECT 1 FROM leiud WHERE piirkond_id=? AND ressurss_id IN (5,6) AND kogus>0",[id]).length) {
+      line("Siin leidub kirves. Lisa see käsuga INSERT seljakotti.");
+    }
+  }
   if (!beach) return line("Parve saad ehitada rannas.");
   if (building) {
     const remove = phase === "delete";
     mission.innerHTML = remove
-      ? `<h2>Ehita parv</h2><p>Eemalda DELETE-käsuga seljakotist ainult puit ja köis. Ehituse ajaks on ülejääk kõrvale pandud.</p>
+      ? `<h2>Ehita parv</h2><p>Töötle puitu kirvega. Eemalda DELETE-käsuga seljakotist ainult puit ja köis. Kirves jäta alles. Ehituse ajaks on ülejääk kõrvale pandud.</p>
         <aside>Tabel <code>seljakott</code> · <code>ressurss_id</code>, <code>kogus</code>, <code>pardal</code>. Puidu ID on 1 ja köie ID 2. Jäta teised read alles.</aside>`
       : `<h2>Kontrolli parve</h2><p>Märgi parv UPDATE-käsuga merekõlblikuks.</p>
         <aside>Tabel <code>parv</code> · vali <code>id = 1</code> ja sea veeru <code>merekolblik</code> väärtuseks 1.</aside>`;
@@ -352,6 +382,7 @@ function showDock(id, energy, cost, ready) {
     if (remove) action("Katkesta ehitus",()=>{ phase="collect"; refresh(); });
   } else if (!built) {
     if (!materials) line("Kogu puuduvad materjalid.");
+    else if (!axe) line("Enne ehitamist too kirves randa. Kasuta otsingut „Kirves“.");
     else action("Alusta ehitamist",()=>{
       phase="delete";
       editor.value=error.textContent="";

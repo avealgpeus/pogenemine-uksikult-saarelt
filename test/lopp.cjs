@@ -41,16 +41,27 @@ async function test(browser) {
     sql("UPDATE parv SET merekolblik=1",true);
     sql(first);
     collect("Palmisalu",2,"(1,3),(3,2)");
+    const progress=n=>check(el("#progress").textContent.endsWith(n+"/4"),"Edenemine "+n);
+    progress(0);
     check(!el("#dock button"),"Materjale napib");
     sql(materials);
+    progress(1);
+    sql(materials);
+    progress(1);
     click("#searches","Kirves");
     sql("SELECT k.nimi,r.nimi,k.energiakulu"+join+"r.nimi LIKE '%kirves' ORDER BY 3 LIMIT 1");
+    progress(2);
+    check(el("#trip").textContent.includes("INSERT"),"Kirve kogumise juhis");
     collect("Vrakk",4,"(1,1),(2,2),(6,1)");
+    progress(2);
     click("#searches","Reisivarud");
     sql("SELECT k.nimi,r.nimi,l.kogus"+join+"r.nimi IN ('Joogivesi','Kookospähkel')");
     collect("Allikas",5,"(4,2)");
+    progress(3);
     click("#searches","Varude kokkuvõte");
     sql("SELECT r.nimi,COUNT(*),SUM(l.kogus)"+join+"r.id IN (1,2,3,4) GROUP BY r.id");
+    progress(4);
+    check(document.body.scrollWidth<=390,"Otsingute laius");
     click("#dock","Alusta ehitamist");
     sql("DELETE FROM seljakott",true);
     sql("DELETE FROM seljakott WHERE ressurss_id=1",true);
@@ -59,6 +70,7 @@ async function test(browser) {
     sql("UPDATE parv SET merekolblik=1 WHERE id=2",true);
     sql("UPDATE parv SET merekolblik=1 WHERE id=1");
     check(sql("SELECT sum(kogus) FROM seljakott")==="5","Varude säilimine");
+    check(sql("SELECT kogus FROM seljakott WHERE ressurss_id=6")==="1","Raudkirves säilib");
     click("#dock","Laadi");
     check(!el("#bag button"),"Pardal olevat toitu ei tohi süüa");
     click("#dock","Tõsta");
@@ -71,6 +83,7 @@ async function test(browser) {
     sql(first);
     click("#trip","Mäenõlv");
     click("#trip","Tagasi");
+    progress(0);
     sql(materials);
     click("#trip","Vrakk");
     click("#trip","Tagasi");
@@ -88,10 +101,12 @@ async function test(browser) {
          UPDATE mangija SET piirkond_id=5; INSERT INTO seljakott VALUES(4,2,0);
          UPDATE mangija SET piirkond_id=1, energia=0;`);
     check(!el("#ending").open,"Enneaegne kaotus");
+    check(!el("#dock button") && el("#dock").textContent.includes("too kirves"),"Ilma kirveta ehitus");
+    sql("UPDATE mangija SET piirkond_id=6; INSERT INTO seljakott VALUES(5,1,0); UPDATE mangija SET piirkond_id=1");
     click("#dock","Alusta ehitamist");
     sql("DELETE FROM seljakott WHERE ressurss_id<3");
     sql("UPDATE parv SET merekolblik=1 WHERE id IN (1)");
-    check(sql("SELECT kogus FROM seljakott ORDER BY ressurss_id")==="1,1,2,2","Materjalide ülejääk");
+    check(sql("SELECT kogus FROM seljakott ORDER BY ressurss_id")==="1,1,2,2,1","Materjalide ülejääk ja kivikirves");
   });
   console.log("Võit, kaotus, lähtestamine ja ülejäägid kontrollitud.");
 }
