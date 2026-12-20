@@ -98,15 +98,16 @@ td,th { padding: 6px 5px; line-height: 1.3; border-radius: 5px; white-space: pre
 #dock #bag button { margin: 0; padding: 5px 9px; font-size: 13px; border-radius: 8px }
 #progress { color: #075d56; font-size: 16px }
 #tasks { display: grid; gap: 6px }
-#opening, #searches { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px }
+#opening, #searches { display: grid; grid-template-columns: minmax(0,1fr); gap: 5px }
 #tasks :is(#opening,#searches) > * { padding: 8px; border-radius: 9px; font-size: 14px; font-weight: 600; text-align: left; white-space: normal; overflow-wrap: anywhere }
 #tasks :is(#opening,#searches) > div { background: #edf2f1; color: #435957 }
 #tasks :is(#opening,#searches) > .done { background: #d9f3e7; color: #075d56 }
 #tasks :is(#opening,#searches) > [aria-current] { background: #075d56; color: white }
 #unlockHint { font-size: 13px; color: #486566 }
 #unlockHint:empty { display: none }
-#searches span { display: block }
-#searches span + span { font-size: 13px; font-weight: normal; margin-top: 3px }
+#searches button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100% }
+#searches span:first-child { flex-shrink: 0; max-width: 55% }
+#searches span + span { font-size: 13px; font-weight: normal; text-align: right }
 #mission aside { overflow-wrap: anywhere }
 #routes { display: grid; gap: 8px }
 #routes button:enabled { color: white; background: #075d56 }
