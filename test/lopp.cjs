@@ -34,6 +34,7 @@ async function test(browser, eatMango) {
       check(!el("#trip button"),"Enne võrdlust ei saa teele asuda");
       sql("SELECT k.nimi,r.nimi,l.kogus,k.energiakulu,k.energiakulu*2"+join+"k.id IN (2,3)");
       check(el("#progress").textContent.endsWith("2/6") && !el("#searches button"),"Retk veel tegemata");
+      check(!el("figure .visited"),"Päring ei ole külastus");
     }
     const materials="SELECT DISTINCT k.nimi"+join+"(r.nimi='Puit' OR r.nimi='Köis')";
     function collect(name,id,values) {
@@ -99,6 +100,7 @@ async function test(browser, eatMango) {
     sql("UPDATE parv SET merekolblik=1",true);
     plan();
     collect("Palmisalu",2,"(1,3),(3,2),(7,2)");
+    check(el("figure .visited").textContent==="✓ Palmisalu","Külastatud Palmisalu");
     const progress=n=>check(el("#progress").textContent.endsWith((n+2)+"/6") &&
       document.querySelectorAll("#tasks .done").length===n+2,"Edenemine "+n);
     progress(0);
@@ -167,7 +169,9 @@ async function test(browser, eatMango) {
     sql(materials);
     click("#trip","Vrakk");
     click("#trip","Tagasi");
+    check(document.querySelectorAll("figure .visited").length===2,"Mäenõlv ja Vrakk on külastatud");
     click("#trip","Vrakk");
+    check(el("figure .siin").textContent==="📍 Vrakk" && el("figure .visited").textContent==="✓ Mäenõlv","Korduskülastus");
     check(el("#ending").open && el("#outcome").textContent.includes("lõppes"),"Kaotus");
     await restart();
 

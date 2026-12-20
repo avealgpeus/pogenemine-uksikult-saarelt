@@ -21,6 +21,7 @@ const trip = document.querySelector("#trip");
 let solved = false;
 let compared = false;
 const surveyed = new Set();
+const visited = new Set();
 const unlocked = new Set();
 const completed = new Set();
 let search = 0;
@@ -536,9 +537,14 @@ function refresh(rows) {
     stats[1].textContent = count ? count + (count === 1 ? " ühik" : " ühikut") : "Tühi";
     stats[2].textContent = ready && phase==="ready" ? "Valmis" : "Ehitamata";
     document.querySelector(".too small").textContent = (trips + 1) + ". RETK / 📍 " + place.toUpperCase();
+    if (id !== 1) visited.add(place);
     for (const pin of document.querySelectorAll("figure b")) {
-      const name = pin.textContent.replace("📍 ", "");
-      pin.textContent = name === place ? "📍 " + name : name;
+      pin.dataset.name ??= pin.textContent.replace("📍 ", "");
+      const name = pin.dataset.name;
+      const seen = name !== place && visited.has(name);
+      pin.textContent = (name === place ? "📍 " : seen ? "✓ " : "") + name;
+      pin.classList.toggle("visited", seen);
+      pin.title = seen ? "Külastatud" : "";
       pin.classList.toggle("siin", name === place);
       if (name === place) pin.setAttribute("aria-current", "location");
       else pin.removeAttribute("aria-current");
@@ -665,6 +671,7 @@ async function start() {
     solved = false;
     compared = false;
     surveyed.clear();
+    visited.clear();
     unlocked.clear();
     completed.clear();
     trips = search = 0;

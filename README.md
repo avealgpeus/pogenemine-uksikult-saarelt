@@ -10,7 +10,7 @@ Igal brauserivahelehel on oma mänguseis. **Lehe värskendamine või „Alusta u
 
 ## Kuidas mängida
 
-1. Vaata kaardilt oma asukohta. Enne retke kontrolli energiavaru ja seljakoti sisu.
+1. Kollane märk näitab sinu asukohta. Roheline linnuke näitab, millistes sihtkohtades oled juba käinud. Seal võib veel varusid leiduda. Enne retke kontrolli energiavaru ja seljakoti sisu.
 2. Loe ülesannet ning uuri selle kõrval tabelite nimesid, veerge ja seoseid.
 3. Kirjuta SQL-i väljale oma päring ja vajuta **Käivita** või **Ctrl + Enter**. Tulemused ilmuvad tabelisse. Kui SQLite näitab veateadet või mäng annab vihje, paranda päringut samas väljas ja käivita see uuesti. Andmete uurimine energiat ei kuluta.
 4. Enne esimest retke tee kaks päringut. Leia esmalt puidukohad. Seejärel võrdle Palmisalu ja Mäenõlva varusid. Kuva paiga nimi, eseme nimi, kogus ning ühe otsa ja edasi-tagasi energiakulu. Õige võrdluse järel ilmuvad tabeli alla sihtkohad. Sihtkoha nupule vajutades liigud kohe kohale.
