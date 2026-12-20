@@ -184,7 +184,7 @@ function showSearch(energy, rows) {
     trip.textContent = checkBag ? "Kontroll õnnestus! Ühest kirvest piisab." :
       "Otsing õnnestus! Uusi sihtkohti – " + (unlocked.size - before) + ".";
     if (current.title==="Kirves" && !axeInBag && phase==="collect" && expected.length) {
-      trip.textContent += " Kirves ootab sind veel leiukohas. Vali " + expected[0][0] + " ja lisa kirves seal käsuga INSERT seljakotti.";
+      trip.textContent += " Vali sihtkohaks " + expected[0][0] + " ja uuri kohapeal, mida seal leidub.";
     }
   } else if (rows) {
     trip.textContent = "Kontrolli veergude järjekorda, kordusi ja allesolevaid koguseid.";
@@ -289,8 +289,8 @@ function showTrip(id, cost, energy, rows) {
       if (match) surveyed.add(id);
       if (surveyed.has(id)) {
         mission.innerHTML = `<h2>Kogu varusid</h2>
-          <p>Lisa valitud ese käsuga INSERT tabelisse <code>seljakott</code>.
-          Märgi veerud <code>ressurss_id</code> ja <code>kogus</code>. Sama eset saad juurde lisada.</p>
+          <p>Lisa valitud esemed käsuga INSERT tabelisse <code>seljakott</code>.
+          Kasuta veerge <code>ressurss_id</code> ja <code>kogus</code>. Mitme eseme lisamiseks eralda ID ja koguse paarid komadega.</p>
           <aside></aside>`;
         mission.querySelector("aside").textContent = local.map(([name,n,key]) =>
           name + " (ID " + key + ") × " + n).join(" · ");
@@ -421,11 +421,6 @@ function showDock(id, energy, cost, ready) {
       ${amount("Joogivesi",water,2,gains.get(4))}
     </div>
   </div>`);
-  if (phase==="collect" || building) {
-    if (!axe && !beach && db.exec("SELECT 1 FROM leiud WHERE piirkond_id=? AND ressurss_id=5 AND kogus>0",[id]).length) {
-      line("Siin leidub kirves. Lisa see käsuga INSERT seljakotti.");
-    }
-  }
   if (!beach) return line("Parve saad ehitada rannas.");
   if (building) {
     const remove = phase === "delete";

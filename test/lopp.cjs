@@ -33,7 +33,23 @@ async function test(browser, eatMango) {
     const materials="SELECT DISTINCT k.nimi"+join+"(r.nimi='Puit' OR r.nimi='Köis')";
     function collect(name,id,values) {
       click("#trip",name);
+      if (id===3 || id===4) {
+        const checkSurvey=()=>{
+          check(el("#mission h2").textContent==="Mis siin leidub?","Leidude otsing");
+          check(!/INSERT|Siin leidub kirves/.test(el("main").innerText),"Enneaegne kogumisjuhis");
+          check(el("#dock").textContent.includes("Kirves 0/1"),"Kirve vajadus");
+        };
+        checkSurvey();
+        sql("SELECT r.nimi,l.kogus"+join+"k.id="+id+" LIMIT 1");
+        checkSurvey();
+      }
       sql("SELECT r.nimi,l.kogus"+join+"k.id="+id);
+      check(el("#mission p").textContent.includes("INSERT"),"Kogumisjuhis");
+      if (id===3 || id===4) {
+        const items=el("#mission aside").textContent;
+        check(items.includes("Kirves (ID 5) × 1") && items.includes("Puit (ID 1)") &&
+          items.includes(id===3 ? "Mango (ID 7) × 3" : "Köis (ID 2) × 2"),"Kohalikud leiud");
+      }
       sql("INSERT INTO seljakott(ressurss_id,kogus) VALUES "+values);
       click("#trip","Tagasi");
     }
@@ -57,7 +73,7 @@ async function test(browser, eatMango) {
     check(el("#searches").textContent.includes("Leia kirves"),"Kirve leidmise juhis");
     sql("SELECT k.nimi,r.nimi,k.energiakulu"+join+"r.nimi LIKE '%kirves' ORDER BY 3 LIMIT 1");
     progress(2);
-    check(el("#trip").textContent.includes("INSERT"),"Kirve kogumise juhis");
+    check(!el("#trip").textContent.includes("INSERT"),"Rannas ei koguta kirvest");
     collect("Vrakk",4,"(1,1),(2,2),(5,1)");
     check(el("#searches").textContent.includes("Kirves olemas ✓"),"Kirves olemas");
     progress(2);
