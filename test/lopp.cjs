@@ -146,7 +146,10 @@ async function test(browser, eatMango) {
     check(sql("SELECT sum(kogus) FROM seljakott")==="13","Vale kustutamine");
     sql("DELETE FROM seljakott WHERE ressurss_id IN (1,2)");
     sql("UPDATE parv SET merekolblik=1 WHERE id=2",true);
-    sql("UPDATE parv SET merekolblik=1 WHERE id=1");
+    check(!el("#raft-command"),"Vigase käsu kinnitus");
+    const command="UPDATE parv\nSET merekolblik = 1\nWHERE id = 1;";
+    sql(command);
+    check(el("#raft-command").textContent===command && el(".raft-progress").textContent.includes("10/10 · SQL-i võimalused 18/18"),"Viimane käsk ja loendurid");
     check(sql("SELECT sum(kogus) FROM seljakott")==="7","Varude säilimine");
     check(sql("SELECT kogus FROM seljakott WHERE ressurss_id=5")==="1","Kirves säilib");
     check(el("#mission").textContent.includes("Laadi reisivarud nüüd") && !el("#trip button") && el("#bag").textContent.includes("Reisivarud kogutud"),"Laadimise juhis");
@@ -163,6 +166,7 @@ async function test(browser, eatMango) {
     check(!el("#bag button"),"Pardal olevat toitu ei tohi süüa");
     check(el("#mission").textContent.includes("Asu merele") && el("#bag").textContent.includes("Reisivarud pardal"),"Väljumise juhis");
     click("#dock","Tõsta");
+    check(el("#raft-command").textContent===command,"Kinnitatud käsk säilib");
     check(el("#mission").textContent.includes("Laadi reisivarud nüüd"),"Uuesti laadimine");
     check(!el("#bag").textContent.includes("Pardal"),"Kõik varud on kotis");
     check(el("#bag button") && !el("#dock").textContent.includes("Asu merele"),"Varud kotis");

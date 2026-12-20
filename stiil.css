@@ -138,6 +138,8 @@ td,th { padding: 6px 5px; line-height: 1.3; border-radius: 5px; white-space: pre
 #ending { color: #123f42; padding: 32px; border: 4px solid #ffce46; border-radius: 22px; width: min(94%,460px); text-align: center }
 #ending::backdrop { background: #04282ed9 }
 #ending p { margin: 16px 0 }
+.raft-progress { color: #075d56; margin-bottom: 14px }
+#raft-command { white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; margin: 8px 0 12px; background: #07363a; color: white; border-radius: 10px }
 #score { background: #e8f6f1; padding: 14px; border-radius: 12px; text-align: left; font-size: 15px }
 #score h3 { margin: 0 0 6px }
 #score div { display: flex; justify-content: space-between; padding: 6px 0 }

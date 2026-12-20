@@ -11,6 +11,7 @@ const empty = results.textContent;
 let db;
 let SQLite;
 let phase = "collect";
+let raftCommand = "";
 const dock = document.querySelector("#dock");
 const ending = document.querySelector("#ending");
 ending.oncancel = event => event.preventDefault();
@@ -259,6 +260,8 @@ function showTasks(id) {
     4 + completed.size + (phase==="ready" ? 2 : phase==="update" ? 1 : 0);
   const missing = missingSkills();
   document.querySelector("#progress").textContent = "Ülesanded "+count+"/10 · SQL "+practised.size+"/18";
+  const receipt = mission.querySelector(".raft-progress");
+  if (receipt) receipt.textContent = "Ülesanded "+count+"/10 · SQL-i võimalused "+practised.size+"/18";
   const hint = document.querySelector("#unlockHint");
   hint.textContent = count===8 && missing.length
     ? "Enne ehitamist harjuta veel: "+missing.join(", ")+". Käivita vabalt valitud SELECT-päring. Vajadusel vaata allolevaid näiteid."
@@ -505,7 +508,15 @@ function showDock(id, energy, cost, ready) {
     trip.replaceChildren();
     mission.innerHTML = loaded===3
       ? '<h2>Reisivarud on pardal!</h2><p>Sa oled valmis lahkuma. Vajuta põgenemisplaani all nuppu „Asu merele“.</p>'
-      : '<h2>Parv on valmis!</h2><p>Laadi reisivarud nüüd pardale. Vajuta põgenemisplaani all nuppu „Laadi reisivarud pardale“.</p>';
+      : `<h2>Parv on valmis! ✅</h2>
+        <p>Kõik ülesanded on lahendatud.</p>
+        <aside><strong class="raft-progress"></strong>
+          <h3>Viimane SQL-käsk</h3>
+          <pre id="raft-command"></pre>
+          <b>✓ Käsk edukalt täidetud.</b>
+        </aside>
+        <p>Laadi reisivarud nüüd pardale. Vajuta põgenemisplaani all nuppu „Laadi reisivarud pardale“.</p>`;
+    if (loaded!==3) mission.querySelector("#raft-command").textContent = raftCommand;
   }
   const localFood = db.exec("SELECT 1 FROM leiud WHERE piirkond_id=? AND kogus>0 AND ressurss_id IN (3,4,7)",[id]).length;
   const canTravel = beach ? db.exec(`SELECT nimi FROM kohad WHERE id<>1 AND energiakulu<=?`,[energy])[0]?.values
@@ -751,7 +762,10 @@ function execute() {
     }
     attempt?.validate(Boolean(rows));
     if (previousPhase==="delete" && phase==="update") practised.add("DELETE");
-    if (previousPhase==="update" && phase==="ready") practised.add("UPDATE");
+    if (previousPhase==="update" && phase==="ready") {
+      raftCommand = editor.value.trim();
+      practised.add("UPDATE");
+    }
     for (const skill of used) practised.add(skill);
   } catch (e) {
     message.textContent = "Paranda päringut ja proovi uuesti.";
@@ -780,6 +794,7 @@ async function start() {
     next.run(`CREATE TRIGGER parve_lukk BEFORE UPDATE ON parv
       BEGIN SELECT RAISE(ABORT,'Esmalt kasuta rannas ehitusmaterjalid.'); END;`);
     ending.close();
+    raftCommand = "";
     phase="collect";
     db?.close();
     db = next;
