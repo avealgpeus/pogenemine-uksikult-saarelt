@@ -33,6 +33,8 @@ async function test(browser) {
   await query(compare.replace("2*k.","3*k."));
   assert.equal(await choices.count(),0);
   await query(compare);
+  assert.equal(await a.locator("#results tbody tr").count(),6);
+  assert.ok(await a.locator("#results").evaluate(el=>el.scrollHeight<=el.clientHeight));
   assert.equal(await choices.count(), 2);
   assert.equal(await energy.textContent(), "20 / 20");
   assert.match(await choices.first().textContent(), /Palmisalu.*4 ⚡/);
