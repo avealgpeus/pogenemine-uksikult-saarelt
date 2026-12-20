@@ -12,14 +12,13 @@ INSERT INTO ressursid (id, nimi, liik, energia) VALUES
     (2,'Köis','materjal',0),
     (3,'Kookospähkel','toit',4),
     (4,'Joogivesi','vesi',2),
-    (5,'Kivikirves','tööriist',0),
-    (6,'Raudkirves','tööriist',0),
+    (5,'Kirves','tööriist',0),
     (7,'Mango','toit',3);
 
 INSERT INTO leiud (piirkond_id, ressurss_id, kogus) VALUES
     (2,1,3), (2,3,3), (2,7,2),
     (3,1,5), (3,5,1), (3,7,3),
-    (4,1,1), (4,2,2), (4,6,1),
+    (4,1,1), (4,2,2), (4,5,1),
     (5,4,4), (5,7,1),
     (6,2,3), (6,5,1);
 

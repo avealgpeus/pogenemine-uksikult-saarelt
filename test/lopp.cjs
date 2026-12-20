@@ -53,8 +53,8 @@ async function test(browser, eatMango) {
     sql("SELECT k.nimi,r.nimi,k.energiakulu"+join+"r.nimi LIKE '%kirves' ORDER BY 3 LIMIT 1");
     progress(2);
     check(el("#trip").textContent.includes("INSERT"),"Kirve kogumise juhis");
-    collect("Vrakk",4,"(1,1),(2,2),(6,1)");
-    check(el("#searches").textContent.includes("Kirves olemas ✓"),"Raudkirves olemas");
+    collect("Vrakk",4,"(1,1),(2,2),(5,1)");
+    check(el("#searches").textContent.includes("Kirves olemas ✓"),"Kirves olemas");
     progress(2);
     click("#searches","Reisivarud");
     sql("SELECT k.nimi,r.nimi,l.kogus"+join+"r.nimi IN ('Joogivesi','Kookospähkel','Mango')");
@@ -72,7 +72,7 @@ async function test(browser, eatMango) {
     sql("UPDATE parv SET merekolblik=1 WHERE id=2",true);
     sql("UPDATE parv SET merekolblik=1 WHERE id=1");
     check(sql("SELECT sum(kogus) FROM seljakott")==="7","Varude säilimine");
-    check(sql("SELECT kogus FROM seljakott WHERE ressurss_id=6")==="1","Raudkirves säilib");
+    check(sql("SELECT kogus FROM seljakott WHERE ressurss_id=5")==="1","Kirves säilib");
     if (eatMango) {
       click("#bag","Söö +3");
       check(el("#dock").textContent.includes("Mango 1/2 (puudu 1)"),"Üks mango puudu");
@@ -94,11 +94,11 @@ async function test(browser, eatMango) {
     await restart();
     sql(first);
     collect("Mäenõlv",3,"(5,1)");
-    click("#searches","Kirveotsing");
-    check(el("#searches").textContent.includes("Kirves olemas ✓"),"Kivikirves olemas");
-    check(el("#mission p").textContent.includes("Teist pole vaja koguda"),"Kirves kaasas");
+    click("#searches","Kirve kontroll");
+    check(el("#searches").textContent.includes("Kirves olemas ✓"),"Kirves olemas");
+    check(el("#mission p").textContent.includes("seljakotist"),"Kirves kaasas");
     progress(0);
-    const axeQuery="SELECT k.nimi,r.nimi,k.energiakulu"+join+"r.nimi LIKE '%kirves' ORDER BY 3 LIMIT 1";
+    const axeQuery="SELECT r.nimi,s.kogus FROM seljakott s JOIN ressursid r ON r.id=s.ressurss_id WHERE r.nimi LIKE 'Kir%' LIMIT 1";
     sql(axeQuery);
     progress(1);
     check(!el("#trip").textContent.includes("INSERT"),"Teist kirvest ei nõuta");
@@ -127,7 +127,7 @@ async function test(browser, eatMango) {
     click("#dock","Alusta ehitamist");
     sql("DELETE FROM seljakott WHERE ressurss_id<3");
     sql("UPDATE parv SET merekolblik=1 WHERE id IN (1)");
-    check(sql("SELECT kogus FROM seljakott ORDER BY ressurss_id")==="1,1,2,2,1","Materjalide ülejääk ja kivikirves");
+    check(sql("SELECT kogus FROM seljakott ORDER BY ressurss_id")==="1,1,2,2,1","Materjalide ülejääk ja kirves");
   }, eatMango);
   console.log(eatMango ? "Üks mango ei luba väljuda." : "Võit, kaotus, lähtestamine ja ülejäägid kontrollitud.");
 }

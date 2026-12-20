@@ -19,6 +19,8 @@ function start() {
 }
 
 const db = start();
+assert.deepEqual(db.prepare("SELECT nimi FROM ressursid WHERE liik='tööriist'").all().map(row=>row.nimi), ['Kirves']);
+assert.deepEqual(db.prepare("SELECT piirkond_id FROM leiud WHERE ressurss_id=5 ORDER BY 1").all().map(row=>row.piirkond_id), [3,4,6]);
 assert.throws(() => db.exec('INSERT INTO leiud VALUES (99,1,1)'), /FOREIGN KEY/);
 assert.throws(() => db.exec('INSERT INTO seljakott VALUES (1,-1,0)'), /positiivne/);
 assert.throws(() => db.exec('INSERT INTO seljakott VALUES (1,1,0)'), /piisavalt/);
@@ -51,7 +53,7 @@ db.exec(`DELETE FROM seljakott WHERE ressurss_id IN
     UPDATE parv SET merekolblik = 1 WHERE id = 1;`);
 assert.equal(db.prepare('SELECT merekolblik FROM parv').get().merekolblik, 1);
 assert.deepEqual(db.prepare('SELECT ressurss_id,kogus FROM seljakott ORDER BY 1').all().map(Object.values),
-    [[3,3],[4,4],[6,1],[7,3]]);
+    [[3,3],[4,4],[5,1],[7,3]]);
 assert.deepEqual(missing.all('reis'), []);
 db.close();
 start().close();

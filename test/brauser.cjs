@@ -133,7 +133,7 @@ async function test(browser) {
   assert.equal(await choices.filter({hasText:"Vrakk"}).count(),1);
   await search.nth(1).click();
   const axe = "SELECT k.nimi,r.nimi,k.energiakulu"+join+"r.nimi LIKE '%kirves' ORDER BY 3 LIMIT 1";
-  assert.deepEqual(await query(axe),["Vrakk","Raudkirves","2"]);
+  assert.deepEqual(await query(axe),["Vrakk","Kirves","2"]);
   assert.match(await a.textContent("#trip"), /õnnestus/);
   async function visit(name,id,item,remaining) {
     await choices.filter({hasText:name}).click();
@@ -143,9 +143,9 @@ async function test(browser) {
     assert.match(await a.textContent("#mission"),/Kogu varusid/);
     await query("INSERT INTO seljakott(ressurss_id,kogus) VALUES("+item+",1)");
   }
-  await visit("Vrakk",4,6,18);
+  await visit("Vrakk",4,5,18);
   await choices.first().click();
-  assert.deepEqual(await query(axe),["Koobas","Kivikirves","5"]);
+  assert.deepEqual(await query("SELECT r.nimi,s.kogus FROM seljakott s JOIN ressursid r ON r.id=s.ressurss_id WHERE r.nimi LIKE 'Kir%' LIMIT 1"),["Kirves","1"]);
   assert.match(await a.textContent("#trip"), /õnnestus/);
   await search.nth(2).click();
   await query("SELECT k.nimi,r.nimi,l.kogus"+join+"r.nimi IN ('Kookospähkel','Joogivesi','Mango')");

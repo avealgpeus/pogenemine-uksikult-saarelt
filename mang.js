@@ -124,14 +124,18 @@ function showSummary(stock, rows, energy) {
 
 function showSearch(energy, rows) {
   const current = searches[search];
-  const expected = db.exec(current.sql)[0]?.values ?? [];
+  const axeInBag = hasAxe();
+  const checkBag = current.title === "Kirves" && axeInBag;
+  const expected = db.exec(checkBag
+    ? "SELECT r.nimi,s.kogus FROM seljakott s JOIN ressursid r ON r.id=s.ressurss_id WHERE r.nimi LIKE 'Kir%' LIMIT 1"
+    : current.sql)[0]?.values ?? [];
   const before = unlocked.size;
   // Võrdle ka korduste arvu, kuid mitte veerupealkirju ega ridade järjekorda.
   const key = values => JSON.stringify(values.map(row => JSON.stringify(row)).sort());
   const match = current !== summary && rows && key(rows) === key(expected);
   if (match) {
     completed.add(search);
-    for (const [name] of expected) unlocked.add(name);
+    if (!checkBag) for (const [name] of expected) unlocked.add(name);
   }
   mission.innerHTML = `<h2>Planeeri järgmine retk</h2>
     <div>Enne põgenemist lahenda kõik neli rannaülesannet. Vali ise nende järjekord. Retkede vahel saad siin jätkata.</div>
@@ -143,13 +147,14 @@ function showSearch(energy, rows) {
     <br>Paik <code>kohad.nimi</code>, hind <code>kohad.energiakulu</code>,
     ese <code>ressursid.nimi</code>.
     <br>Varude nimed on Puit, Köis, Joogivesi, Mango ja Kookospähkel.</aside>`;
-  const axeInBag = hasAxe();
   const task = mission.querySelector("p");
   task.textContent = current.task;
   if (current.title === "Kirves") {
     task.textContent = axeInBag
-      ? "Kirves on sul juba olemas. Teist pole vaja koguda. " + current.task
-      : current.task + " Võta leiukohast kaasa üks kivi- või raudkirves.";
+      ? "Leia seljakotist kirves. Kuva selle nimi ja kogus. Kasuta LIKE mustrit 'Kir%' ja LIMIT 1."
+      : current.task + " Võta leiukohast kaasa üks kirves.";
+    if (axeInBag) mission.querySelector("aside").textContent =
+      "Ühenda seljakott.ressurss_id ja ressursid.id. Kuva ressursid.nimi ja seljakott.kogus.";
   }
   searches.forEach(({title,goal}, i) => {
     const button = document.createElement("button");
@@ -157,7 +162,7 @@ function showSearch(energy, rows) {
     name.textContent = title;
     const detail = document.createElement("span");
     detail.textContent = title === "Kirves" && axeInBag ? "Kirves olemas ✓" : goal;
-    if (title === "Kirves" && axeInBag) name.textContent = "Kirveotsing";
+    if (title === "Kirves" && axeInBag) name.textContent = "Kirve kontroll";
     button.append(name,detail);
     button.setAttribute("aria-pressed", i === search);
     button.onclick = () => {
@@ -175,7 +180,8 @@ function showSearch(energy, rows) {
   for (const i of completed) buttons[i].firstChild.prepend("✓ ");
   if (current === summary) return;
   if (match) {
-    trip.textContent = "Otsing õnnestus! Uusi sihtkohti – " + (unlocked.size - before) + ".";
+    trip.textContent = checkBag ? "Kontroll õnnestus! Ühest kirvest piisab." :
+      "Otsing õnnestus! Uusi sihtkohti – " + (unlocked.size - before) + ".";
     if (current.title==="Kirves" && !axeInBag && phase==="collect" && expected.length) {
       trip.textContent += " Kirves ootab sind veel leiukohas. Vali " + expected[0][0] + " ja lisa kirves seal käsuga INSERT seljakotti.";
     }
@@ -328,7 +334,7 @@ function finish(won) {
 
 function hasAxe() {
   return db.exec(`SELECT 1 FROM seljakott s JOIN ressursid r ON r.id=s.ressurss_id
-    WHERE r.nimi IN ('Kivikirves','Raudkirves') AND s.kogus>0 AND s.pardal=0`).length > 0;
+    WHERE r.nimi='Kirves' AND s.kogus>0 AND s.pardal=0`).length > 0;
 }
 
 function showDock(id, energy, cost, ready) {
@@ -349,7 +355,7 @@ function showDock(id, energy, cost, ready) {
   const localFood = db.exec("SELECT 1 FROM leiud WHERE piirkond_id=? AND kogus>0 AND ressurss_id IN (3,4,7)",[id]).length;
   const canTravel = beach ? db.exec(`SELECT nimi FROM kohad WHERE id<>1 AND energiakulu<=?`,[energy])[0]?.values
     .some(([name])=>unlocked.has(name) || (!trips && name==="Palmisalu") ||
-      (trips && db.exec("SELECT 1 FROM leiud JOIN kohad ON kohad.id=piirkond_id WHERE nimi=? AND kogus>0 AND ressurss_id IN (1,2,3,4,5,6,7)",[name]).length)) : energy >= cost;
+      (trips && db.exec("SELECT 1 FROM leiud JOIN kohad ON kohad.id=piirkond_id WHERE nimi=? AND kogus>0",[name]).length)) : energy >= cost;
   if (!canTravel && !fuel && !localFood && !(beach && supplies && ((materials && axe) || phase === "update" || built))) {
     finish(false);
     return;
@@ -374,8 +380,8 @@ function showDock(id, energy, cost, ready) {
   line(amount("Kookospähkel",food,2)+" · "+amount("Joogivesi",water,2));
   line(amount("Mango",mango,2)+" · Söömine annab kuni 3 energiapunkti.");
   if (phase==="collect" || building) {
-    line(axe ? "Kirves on seljakotis ✓" : "Puidu töötlemiseks on vaja üht kivi- või raudkirvest.");
-    if (!axe && !beach && db.exec("SELECT 1 FROM leiud WHERE piirkond_id=? AND ressurss_id IN (5,6) AND kogus>0",[id]).length) {
+    line(axe ? "Kirves on seljakotis ✓" : "Puidu töötlemiseks on vaja üht kirvest.");
+    if (!axe && !beach && db.exec("SELECT 1 FROM leiud WHERE piirkond_id=? AND ressurss_id=5 AND kogus>0",[id]).length) {
       line("Siin leidub kirves. Lisa see käsuga INSERT seljakotti.");
     }
   }
