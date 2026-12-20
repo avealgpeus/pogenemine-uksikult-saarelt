@@ -96,6 +96,18 @@ td,th { border-radius: 5px; white-space: pre-wrap; overflow-wrap: anywhere }
 #routes button:enabled { color: white; background: #075d56 }
 #dock button, #ending button { margin-top: 12px; white-space: normal }
 #dock p { margin: 6px 0 }
+.supplies { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,224px),1fr)); gap: 12px; margin: 12px 0 }
+.supplies > div { background: #f9f4e7; border-radius: 14px; padding: 14px; --fill: #b27820 }
+.supplies > div + div { background: #e9f6f1; --fill: #088470 }
+.supplies h3 { font-size: 16px; margin-bottom: 8px }
+.supply { font-size: 14px; margin-top: 9px }
+.supply div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
+.supply b { margin-left: auto; order: 1; font-variant-numeric: tabular-nums }
+.gain { font-size: 12px; font-weight: 700; color: #704913; background: #fff3c7; padding: 1px 5px; border-radius: 6px }
+.supply progress { display: block; width: 100%; height: 6px; margin-top: 4px; appearance: none; border: 0; border-radius: 6px; overflow: hidden; background: #123f4218 }
+.supply progress::-webkit-progress-bar { background: transparent }
+.supply progress::-webkit-progress-value { background: var(--fill) }
+.supply progress::-moz-progress-bar { background: var(--fill) }
 #dock strong { color: #075d56; font-size: 16px }
 #ending { color: #123f42; padding: 32px; border: 4px solid #ffce46; border-radius: 22px; width: min(94%,460px); text-align: center }
 #ending::backdrop { background: #04282ed9 }

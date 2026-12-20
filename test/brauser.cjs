@@ -90,11 +90,13 @@ async function test(browser) {
   await query("SELECT r.nimi AS ese,l.kogus AS arv FROM ressursid r INNER JOIN leiud l ON l.ressurss_id=r.id WHERE l.piirkond_id=2 AND l.kogus>0 ORDER BY 1 DESC");
   assert.match(await a.textContent("#mission"), /Kogu varusid/);
   const bag = a.locator("#bag");
-  assert.match(await a.textContent("#dock"), /Mango 0\/2 .*puudu 2/);
+  assert.deepEqual(await a.locator("#dock .gain").allTextContents(),["+4 ⚡","+3 ⚡","+2 ⚡"]);
+  assert.equal(await a.getByRole("progressbar",{name:"Mango 0/2 (puudu 2)"}).count(),1);
   await query("INSERT INTO seljakott(ressurss_id,kogus) VALUES(7,1)");
-  assert.match(await a.textContent("#dock"), /Mango 1\/2 .*puudu 1/);
+  assert.equal(await a.getByRole("progressbar",{name:"Mango 1/2 (puudu 1)"}).count(),1);
   await bag.locator("button").click();
   assert.match(await a.textContent("#dock"), /Mango 0\/2/);
+  assert.deepEqual(await a.locator("#dock .gain").allTextContents(),["+4 ⚡","+3 ⚡","+2 ⚡"]);
   assert.equal(await energy.textContent(),"19 / 20");
   assert.equal(await bag.textContent(),"");
   await query("INSERT INTO seljakott VALUES(1,2,0)");

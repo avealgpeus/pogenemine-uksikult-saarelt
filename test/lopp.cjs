@@ -75,7 +75,7 @@ async function test(browser, eatMango) {
     check(sql("SELECT kogus FROM seljakott WHERE ressurss_id=5")==="1","Kirves säilib");
     if (eatMango) {
       click("#bag","Söö +3");
-      check(el("#dock").textContent.includes("Mango 1/2 (puudu 1)"),"Üks mango puudu");
+      check(el('#dock progress[aria-label="Mango 1/2 (puudu 1)"]'),"Üks mango puudu");
       check(!el("#dock button"),"Ühe mangoga ei saa laadida ega väljuda");
       return;
     }

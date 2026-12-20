@@ -372,15 +372,29 @@ function showDock(id, energy, cost, ready) {
     button.onclick = fn;
     dock.append(button);
   }
-  function amount(name,n,need) {
-    return name+" "+n+"/"+need+(n<need ? " (puudu "+(need-n)+")" : " ✓");
+  const gains = new Map(db.exec("SELECT id,energia FROM ressursid WHERE id IN (3,4,7)")[0].values);
+  function amount(name,n,need,gain) {
+    n = Number(n);
+    gain = Number(gain);
+    const done = n>=need;
+    const label = name+" "+n+"/"+need+(done ? " ✓" : " (puudu "+(need-n)+")");
+    const boost = gain ? `<span class="gain" aria-label="Kuni ${gain} energiapunkti">+${gain} ⚡</span>` : "";
+    return `<div class="supply" title="${label}">
+      <div>${name} <b>${n}/${need}${done ? " ✓" : ""}</b>${boost}</div>
+      <progress aria-label="${label}" value="${Math.min(n,need)}" max="${need}"></progress>
+    </div>`;
   }
-  line(built ? "🛶 Parv on valmis" : phase==="update" ? "Materjalid kasutatud" :
-    amount("Puit",wood,4)+" · "+amount("Köis",rope,2));
-  line(amount("Kookospähkel",food,2)+" · "+amount("Joogivesi",water,2));
-  line(amount("Mango",mango,2)+" · Söömine annab kuni 3 energiapunkti.");
+  const construction = built ? "🛶 Parv on valmis" : phase==="update" ? "Materjalid kasutatud" :
+    amount("Puit",wood,4)+amount("Köis",rope,2)+amount("Kirves",Number(axe),1);
+  dock.insertAdjacentHTML("beforeend",`<div class="supplies">
+    <div><h3>Parve ehitus</h3>${construction}</div>
+    <div><h3>Reisivarud</h3>
+      ${amount("Kookospähkel",food,2,gains.get(3))}
+      ${amount("Mango",mango,2,gains.get(7))}
+      ${amount("Joogivesi",water,2,gains.get(4))}
+    </div>
+  </div>`);
   if (phase==="collect" || building) {
-    line(axe ? "Kirves on seljakotis ✓" : "Puidu töötlemiseks on vaja üht kirvest.");
     if (!axe && !beach && db.exec("SELECT 1 FROM leiud WHERE piirkond_id=? AND ressurss_id=5 AND kogus>0",[id]).length) {
       line("Siin leidub kirves. Lisa see käsuga INSERT seljakotti.");
     }
