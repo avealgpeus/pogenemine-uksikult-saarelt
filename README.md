@@ -45,7 +45,7 @@ Palmisalus käimine maksab edasi-tagasi 8 punkti. Randa jõudes jääb sul alles
 
 ## Uued retked
 
-Esimeselt retkelt randa naastes näed nelja uurimisülesannet. **Enne põgenemist lahenda kõik neli vabalt valitud järjekorras.** Võid vahepeal retkedel käia. Linnuke näitab lahendatud ülesannet ja loendur näitab, mitu ülesannet neljast on tehtud. Korduv päring loendurit ei suurenda. Leitud paigad jäävad avatuks ka pärast varude lõppemist. Uuesti alustades tuleb sihtkohad uuesti leida.
+Avakuval näed kõiki kuut ülesannet. Esmalt leia puidukohad ja võrdle varusid. Pärast esimest retke randa naastes on seis **2/6** ja saad valida nelja rannaülesande vahel. Lahenda need endale sobivas järjekorras. Linnuke tähistab lahendatud ülesannet. Korduv päring loendurit ei suurenda. Leitud paigad jäävad avatuks ka pärast varude lõppemist. Uuesti alustades on seis **0/6**.
 
 - **Materjalid** – leia kordusteta paigad, kus leidub veel puitu või köit. Vrakk pakub mõlemat. Koopast saab köit.
 - **Kirves** – leia väikseima energiakuluga paik, kus on kirves, ja võta see käsuga `INSERT` kaasa. Kui kirves on juba seljakotis, kuva selle nimi ja kogus seljakotist. Ühest kirvest piisab.

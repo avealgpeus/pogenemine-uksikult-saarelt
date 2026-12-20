@@ -138,9 +138,8 @@ function showSearch(energy, rows) {
     if (!checkBag) for (const [name] of expected) unlocked.add(name);
   }
   mission.innerHTML = `<h2>Planeeri järgmine retk</h2>
-    <div>Enne põgenemist lahenda kõik neli rannaülesannet. Vali ise nende järjekord. Retkede vahel saad siin jätkata.</div>
-    <strong id="progress" role="status"></strong>
-    <div id="searches"></div><p></p>
+    <div>Rannaülesandeid võid lahendada endale sobivas järjekorras ja retkede vahel jätkata.</div>
+    <p></p>
     <aside>Kasuta ainult leide, mille <code>leiud.kogus &gt; 0</code>.
     <br><code>kohad.id = leiud.piirkond_id</code>
     <br><code>ressursid.id = leiud.ressurss_id</code>
@@ -156,28 +155,7 @@ function showSearch(energy, rows) {
     if (axeInBag) mission.querySelector("aside").textContent =
       "Ühenda seljakott.ressurss_id ja ressursid.id. Kuva ressursid.nimi ja seljakott.kogus.";
   }
-  searches.forEach(({title,goal}, i) => {
-    const button = document.createElement("button");
-    const name = document.createElement("span");
-    name.textContent = title;
-    const detail = document.createElement("span");
-    detail.textContent = title === "Kirves" && axeInBag ? "Kirves olemas ✓" : goal;
-    if (title === "Kirves" && axeInBag) name.textContent = "Kirve kontroll";
-    button.append(name,detail);
-    button.setAttribute("aria-pressed", i === search);
-    button.onclick = () => {
-      search = i;
-      results.textContent = empty;
-      error.textContent = "";
-      message.textContent = "Valitud otsing – " + title;
-      refresh();
-    };
-    mission.querySelector("#searches").append(button);
-  });
   if (current === summary) showSummary(expected, rows, energy);
-  mission.querySelector("#progress").textContent = "Ülesannete edenemine " + completed.size + "/" + searches.length;
-  const buttons = mission.querySelectorAll("#searches button");
-  for (const i of completed) buttons[i].firstChild.prepend("✓ ");
   if (current === summary) return;
   if (match) {
     trip.textContent = checkBag ? "Kontroll õnnestus! Ühest kirvest piisab." :
@@ -195,6 +173,48 @@ function showSearch(energy, rows) {
   for (const [name,id,cost] of places) {
     if (unlocked.has(name)) route(1,id,cost,energy,name);
   }
+}
+
+function showTasks(id) {
+  const opening = document.querySelector("#opening");
+  const later = document.querySelector("#searches");
+  const selectable = trips>0 && id===1 && phase!=="delete" && phase!=="update";
+  const axe = hasAxe();
+  const count = Number(solved)+Number(compared)+completed.size;
+  document.querySelector("#progress").textContent = "Ülesannete edenemine "+count+"/"+(2+searches.length);
+  document.querySelector("#unlockHint").textContent = !trips
+    ? "Neli rannaülesannet avanevad pärast esimest retke." : "";
+  opening.replaceChildren();
+  later.replaceChildren();
+  function entry(parent,title,done,active,locked,choice) {
+    const item = document.createElement(choice ? "button" : "div");
+    const label = document.createElement("span");
+    label.textContent = (done ? "✓ " : locked ? "🔒 " : "") + title;
+    item.append(label);
+    if (active) item.setAttribute("aria-current","step");
+    if (done) item.className = "done";
+    parent.append(item);
+    return item;
+  }
+  entry(opening,"Kust leida puitu?",solved,!solved,false);
+  entry(opening,"Varude võrdlus",compared,solved && !compared,!solved);
+  searches.forEach(({title,goal},i)=>{
+    const isAxe = title==="Kirves";
+    const name = isAxe ? "Kirve kontroll" : title;
+    const item = entry(later,name,completed.has(i),selectable && search===i,!trips,selectable);
+    if (!selectable) return;
+    const detail = document.createElement("span");
+    detail.textContent = isAxe && axe ? "Kirves olemas" : goal;
+    item.append(detail);
+    item.setAttribute("aria-pressed",i===search);
+    item.onclick = ()=>{
+      search = i;
+      results.textContent = empty;
+      error.textContent = "";
+      message.textContent = "Valitud otsing – " + name;
+      refresh();
+    };
+  });
 }
 
 function consume(id, gain) {
@@ -485,6 +505,7 @@ function refresh(rows) {
     }
     if (phase!=="delete" && phase!=="update") showTrip(id, cost, energy, rows);
     showDock(id, energy, cost, ready);
+    showTasks(id);
     document.querySelector("#intro").hidden = solved || trips > 0 || id !== 1;
   } catch {
     for (const item of stats) item.textContent = "—";

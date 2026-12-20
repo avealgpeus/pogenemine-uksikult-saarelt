@@ -26,9 +26,14 @@ async function test(browser, eatMango) {
     const first="SELECT nimi,energiakulu FROM piirkonnad WHERE puit>=2 ORDER BY energiakulu";
     const join=" FROM kohad k JOIN leiud l ON k.id=l.piirkond_id JOIN ressursid r ON r.id=l.ressurss_id WHERE l.kogus>0 AND ";
     function plan() {
+      check(el("#progress").textContent.endsWith("0/6") && !el("#searches button"),"Algseis 0/6");
+      check(el("#tasks [aria-current]").textContent.includes("Kust leida"),"Puiduotsing aktiivne");
+      check(el("#tasks").textContent.split("🔒").length===6,"Viis lukku");
       sql(first);
+      check(el("#progress").textContent.endsWith("1/6") && el("#tasks [aria-current]").textContent.includes("võrdlus"),"Võrdlus aktiivne");
       check(!el("#trip button"),"Enne võrdlust ei saa teele asuda");
       sql("SELECT k.nimi,r.nimi,l.kogus,k.energiakulu,k.energiakulu*2"+join+"k.id IN (2,3)");
+      check(el("#progress").textContent.endsWith("2/6") && !el("#searches button"),"Retk veel tegemata");
     }
     const materials="SELECT DISTINCT k.nimi"+join+"(r.nimi='Puit' OR r.nimi='Köis')";
     function collect(name,id,values) {
@@ -80,20 +85,21 @@ async function test(browser, eatMango) {
     sql("UPDATE parv SET merekolblik=1",true);
     plan();
     collect("Palmisalu",2,"(1,3),(3,2),(7,2)");
-    const progress=n=>check(el("#progress").textContent.endsWith(n+"/4"),"Edenemine "+n);
+    const progress=n=>check(el("#progress").textContent.endsWith((n+2)+"/6") &&
+      document.querySelectorAll("#tasks .done").length===n+2,"Edenemine "+n);
     progress(0);
     check(!el("#dock > button"),"Materjale napib");
     sql(materials);
     progress(1);
     sql(materials);
     progress(1);
-    click("#searches","Kirves");
+    click("#searches","Kirve kontroll");
     check(el("#searches").textContent.includes("Leia kirves"),"Kirve leidmise juhis");
     sql("SELECT k.nimi,r.nimi,k.energiakulu"+join+"r.nimi LIKE '%kirves' ORDER BY 3 LIMIT 1");
     progress(2);
     check(!el("#trip").textContent.includes("INSERT"),"Rannas ei koguta kirvest");
     collect("Vrakk",4,"(1,1),(2,2),(5,1)");
-    check(el("#searches").textContent.includes("Kirves olemas ✓"),"Kirves olemas");
+    check(el("#searches").textContent.includes("Kirves olemas"),"Kirves olemas");
     progress(2);
     click("#searches","Reisivarud");
     sql("SELECT k.nimi,r.nimi,l.kogus"+join+"r.nimi IN ('Joogivesi','Kookospähkel','Mango')");
@@ -134,7 +140,7 @@ async function test(browser, eatMango) {
     plan();
     collect("Mäenõlv",3,"(5,1)");
     click("#searches","Kirve kontroll");
-    check(el("#searches").textContent.includes("Kirves olemas ✓"),"Kirves olemas");
+    check(el("#searches").textContent.includes("Kirves olemas"),"Kirves olemas");
     check(el("#mission p").textContent.includes("seljakotist"),"Kirves kaasas");
     progress(0);
     const axeQuery="SELECT r.nimi,s.kogus FROM seljakott s JOIN ressursid r ON r.id=s.ressurss_id WHERE r.nimi LIKE 'Kir%' LIMIT 1";
